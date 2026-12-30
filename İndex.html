@@ -1,0 +1,635 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>ADO PARK • Antalyaspor Tribün Deneyimi</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#05070b;color:#fff;font-family:Arial,Helvetica,sans-serif;touch-action:none}
+#game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}
+#hud{position:fixed;inset:0;pointer-events:none}
+.top{position:absolute;top:env(safe-area-inset-top,10px);left:10px;right:10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.brand,.score{background:#080c13d9;border:1px solid #ffffff35;border-radius:10px;padding:9px 12px;font-weight:900;font-size:12px;letter-spacing:.5px;box-shadow:0 4px 18px #0007}
+.brand{border-left:4px solid #d0002b}.score{font-variant-numeric:tabular-nums}
+#banner{position:absolute;top:58px;left:50%;transform:translateX(-50%);padding:7px 12px;border-radius:20px;background:#070b12b8;border:1px solid #ffffff2a;font-size:10px;white-space:nowrap;color:#e8edf4}
+#controls{position:absolute;bottom:calc(13px + env(safe-area-inset-bottom,0px));left:12px;right:12px;display:flex;justify-content:space-between;align-items:end}
+#stickBase{width:126px;height:126px;border-radius:50%;background:#ffffff19;border:2px solid #ffffff60;position:relative;pointer-events:auto;touch-action:none}
+#stick{position:absolute;left:37px;top:37px;width:48px;height:48px;border-radius:50%;background:#f5f5f5e8;border:3px solid #d0002b;box-shadow:0 3px 12px #0009}
+.buttons{display:flex;flex-direction:column;gap:8px;align-items:flex-end;pointer-events:auto}
+button{border:1px solid #ffffff70;border-radius:12px;padding:12px 14px;background:#bd0029ed;color:#fff;font-weight:900;font-size:11px;min-width:104px;box-shadow:0 3px 12px #0009}
+button.dark{background:#111923e8}
+#toast{position:absolute;bottom:154px;left:50%;transform:translateX(-50%);background:#070a10e8;border:1px solid #ffffff38;border-radius:20px;padding:9px 15px;font-size:12px;opacity:0;transition:opacity .2s;white-space:nowrap}
+#intro{position:fixed;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(ellipse at center,#283745 0%,#080b11 72%)}
+.panel{max-width:440px;width:100%;padding:26px 22px;border-radius:22px;border:1px solid #ffffff3a;background:#090e17ed;text-align:center;box-shadow:0 20px 80px #000c}
+.crest{width:68px;height:80px;margin:auto auto 12px;display:grid;place-items:center;clip-path:polygon(8% 0,92% 0,86% 72%,50% 100%,14% 72%);background:linear-gradient(90deg,#c90028 50%,#fff 50%);color:#151515;font-weight:1000;font-size:21px}
+h1{font-size:23px;margin:8px 0 5px}p{font-size:13px;line-height:1.5;color:#c6d0db}.sub{font-size:10px;color:#91a0b1;margin-top:12px}
+#enter{width:100%;padding:15px;font-size:15px;background:#d0002b;border:0}
+#error{display:none;position:fixed;inset:0;z-index:8;background:#080b10;place-items:center;padding:25px;text-align:center}
+@media(min-width:700px){#stickBase{width:146px;height:146px}#stick{left:46px;top:46px}}
+.buttons{display:grid!important;grid-template-columns:1fr 1fr;gap:6px;align-items:stretch}
+.buttons button{min-width:96px;padding:10px 8px}
+#banner{max-width:94vw;overflow:hidden;text-overflow:ellipsis}
+#anons{position:absolute;top:96px;left:50%;transform:translateX(-50%);width:max-content;max-width:92vw;background:#bd0029ee;border:1px solid #fff8;border-radius:10px;padding:8px 14px;font-weight:900;font-size:13px;text-align:center;display:none}
+#hub{position:fixed;inset:0;z-index:5;display:none;overflow:auto;touch-action:pan-y;background:#080b11f5;padding:16px}
+.wrap{max-width:560px;margin:auto;text-align:center}
+table{width:100%;border-collapse:collapse;font-size:12px;margin-top:12px}td,th{padding:5px 3px;border-bottom:1px solid #ffffff1c}td:nth-child(2),th:nth-child(2){text-align:left}
+tr.us{background:#bd002955;font-weight:900}tr.down td:first-child{color:#ff6b6b}
+.card{border:1px solid #ffffff3a;border-radius:16px;padding:14px;background:#0e1521;margin:10px 0}
+.wrap button{margin:4px;padding:13px 18px}#results{font-size:11px;color:#aab6c4;line-height:1.7}
+#intro{background:linear-gradient(#030613,#122747 62%,#3a0a18);overflow:auto}
+.beam{position:absolute;top:-15%;width:42vw;height:115%;background:linear-gradient(#ffffff55,#fff0);clip-path:polygon(45% 0,55% 0,100% 100%,0 100%);transform-origin:top}
+.beam.l{left:-6vw;transform:rotate(-24deg)}.beam.r{right:-6vw;transform:rotate(24deg)}
+.grass{position:absolute;left:0;right:0;bottom:0;height:24%;background:repeating-linear-gradient(90deg,#1f6b2d 0 9vw,#2b7f37 9vw 18vw);border-top:4px solid #fff}
+.ticket{position:relative;margin:auto;width:100%;max-width:390px;background:#f7f4ee;color:#141923;border-radius:18px;padding:0 22px 18px;text-align:center;box-shadow:0 30px 80px #000d}
+.stripes{margin:0 -22px;padding:12px;border-radius:18px 18px 0 0;font-weight:900;font-size:22px;color:#fff;text-shadow:0 2px 6px #000;background:repeating-linear-gradient(90deg,#c9002a 0 28px,#e8e4dc 28px 56px)}
+.ticket h1{font:900 clamp(48px,16vw,76px)/.88 Impact,'Arial Narrow',sans-serif;margin:16px 0 4px;color:#c9002a}.ticket p{color:#333;margin:6px}
+#next{border-top:2px dashed #999;border-bottom:2px dashed #999;padding:10px;margin:12px 0;font-weight:900;font-size:13px}.ticket .sub{color:#555}
+.paper{background:#f1ead8;color:#17130d;font-family:Georgia,serif;padding:14px;margin:10px 0;box-shadow:0 8px 24px #000a}
+.paper .mast{font-weight:900;font-size:22px;border-bottom:4px double #17130d}.paper h2{font-size:30px;margin:10px 0}.paper p{color:#2b251b}.pscore{font-size:19px;font-weight:700;border-block:1px solid #17130d;padding:6px}.paper.mini .mast{font-size:16px}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="hud">
+ <div class="top"><div class="brand">ADO PARK • ANTALYASPOR</div><div class="score" id="score">ANTALYASPOR 0 — 0 RAKİP</div></div>
+ <div id="banner">TRİBÜNÜN İÇİNDESİN • SAHAYA BAKIŞ</div>
+ <div id="controls">
+  <div id="stickBase"><div id="stick"></div></div>
+  <div class="buttons"><button id="chant">ŞİMŞEKLER!</button><button class="dark" id="flare">MEŞALELER</button><button class="dark" id="reset">SAHAYA BAK</button><button class="dark" id="spk">SPİKER: H. MUSTAN</button><button class="dark" id="floor">1. KAT</button><button id="save">OYUNU KAYDET</button><button class="dark" id="skip">MAÇI ATLA</button><button class="dark" id="speed">HIZ x1</button><button class="dark" id="sound">SES AÇIK</button><button class="dark" id="quality">4K</button><button class="dark" id="zoom">ZOOM 1x</button></div>
+ </div>
+ <div id="fps" style="position:absolute;top:58px;left:10px;font:700 11px monospace;background:#0009;padding:4px 7px;border-radius:6px"></div><div id="anons"></div><div id="spiker" style="position:absolute;top:142px;left:50%;transform:translateX(-50%);width:max-content;max-width:92vw;background:#070a10d9;border:1px solid #ffffff38;border-radius:10px;padding:6px 12px;font-size:12px;text-align:center;display:none"></div><div id="golflash" style="display:none;position:absolute;top:36%;width:100%;text-align:center;font-weight:900;font-size:min(20vw,110px);color:#fff;text-shadow:0 4px 0 #c9002a,0 8px 30px #000">GOOOL!</div><div id="toast"></div>
+</div>
+<div id="intro"><i class="beam l"></i><i class="beam r"></i><div class="grass"></div><div class="ticket"><div class="stripes">07</div><h1>ADO<br>PARK</h1><p>Antalyaspor tribün deneyimi</p><div id="next"></div><button id="enter">SEZONA BAŞLA</button><div class="sub">Spiker: Hasan Mustan. Kurgusal sezon. Sesi açın.</div></div></div>
+<div id="hub"><div class="wrap" id="hubBody"></div><div class="wrap" id="spikerBox"></div><div class="wrap" id="voiceBox"></div></div>
+<div id="error"><div><h2>3D SAHNE AÇILAMADI</h2><p>İnternet bağlantını kontrol edip Chrome'da sayfayı yenile.</p><button onclick="location.reload()">YENİDEN DENE</button></div></div>
+<script>
+function load3D(urls,done){let n=0;function go(){if(n>=urls.length){document.getElementById('error').style.display='grid';return}let s=document.createElement('script');s.src=urls[n++];s.onload=done;s.onerror=go;document.head.appendChild(s)}go()}
+load3D(['https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js','https://cdnjs.cloudflare.com/ajax/libs/three.js/r152/three.min.js'],boot);
+function boot(){try{
+const root=document.getElementById('game'),scene=new THREE.Scene();
+const sky=document.createElement('canvas');sky.width=4;sky.height=256;{const g=sky.getContext('2d'),q=g.createLinearGradient(0,0,0,256);q.addColorStop(0,'#030817');q.addColorStop(.55,'#122448');q.addColorStop(1,'#56324a');g.fillStyle=q;g.fillRect(0,0,4,256)}
+scene.background=new THREE.CanvasTexture(sky);scene.background.colorSpace=THREE.SRGBColorSpace;scene.fog=new THREE.Fog(0x131d36,170,360);
+const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.3,400);
+camera.position.set(0,9.5,44);camera.rotation.order='YXZ';
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.outputColorSpace=THREE.SRGBColorSpace;root.appendChild(renderer.domElement);
+// resolution: OTO follows the frame rate, NET = screen resolution, 4K = heavy
+let quality=2,ratio=Math.min(devicePixelRatio,1.5);
+function applyQuality(){const max=Math.min(3840,renderer.capabilities.maxTextureSize)/Math.max(innerWidth,innerHeight);
+ renderer.setPixelRatio(quality===0?ratio:quality===1?Math.min(devicePixelRatio,max):Math.min(4,max));renderer.setSize(innerWidth,innerHeight)}
+applyQuality();
+let gpu='';try{const gl=renderer.getContext(),x=gl.getExtension('WEBGL_debug_renderer_info');if(x)gpu=String(gl.getParameter(x.UNMASKED_RENDERER_WEBGL))}catch(e){}
+const slowGpu=/swiftshader|llvmpipe|software/i.test(gpu);
+
+const mat=c=>new THREE.MeshLambertMaterial({color:c});
+const white=mat(0xf5f4e9),red=mat(0xc9002a),black=mat(0x171d25),concrete=mat(0x4b5661);
+scene.add(new THREE.HemisphereLight(0x9fb4e8,0x2c3a2a,.6));
+for(let [lx,lz] of [[-1,-1],[1,-1],[-1,1],[1,1]]){const l=new THREE.DirectionalLight(0xf2f7ff,.25);l.position.set(lx*80,70,lz*60);scene.add(l)}
+
+const dummy=new THREE.Object3D(),tint=new THREE.Color(),boxes=new Map();
+function box(w,h,d,m,x,y,z){let o=new THREE.Object3D();o.position.set(x,y,z);o.scale.set(w,h,d);if(!boxes.has(m))boxes.set(m,[]);boxes.get(m).push(o);return o}
+function flushStatic(){const unit=new THREE.BoxGeometry(1,1,1);boxes.forEach((list,m)=>{let im=new THREE.InstancedMesh(unit,m,list.length);list.forEach((o,i)=>{o.updateMatrix();im.setMatrixAt(i,o.matrix)});im.frustumCulled=false;scene.add(im)})}
+
+// Pitch: grass and every line painted into one sharp texture
+const PW=112,PH=74,fc=document.createElement('canvas');fc.width=4096;fc.height=2706;const c=fc.getContext('2d'),S=2048/PW;c.scale(2,2);
+c.fillStyle='#2b7f37';c.fillRect(0,0,2048,1353);
+for(let i=0;i<16;i++){c.fillStyle=i%2?'#2f8a3c':'#267233';c.fillRect((4+i*6.5)*S,4*S,6.5*S+1,66*S)}
+const X=x=>(x+PW/2)*S,Y=z=>(z+PH/2)*S;
+for(let i=0;i<16;i++)for(let j=0;j<10;j++){c.fillStyle=(i+j)%2?'#ffffff0d':'#0000000d';c.fillRect(X(-52+i*6.5),Y(-33+j*6.6),6.5*S,6.6*S)}
+for(let i=0;i<90000;i++){c.fillStyle=['#8fd66a38','#0d3d1745','#b7e08a28'][i%3];c.fillRect(Math.random()*2048,Math.random()*1353,.8,1.5+Math.random()*2)}
+for(let [x,z,r,a] of [[-50,0,5,.3],[50,0,5,.3],[-41,0,2,.25],[41,0,2,.25],[0,0,3,.18]]){const q=c.createRadialGradient(X(x),Y(z),0,X(x),Y(z),r*S);q.addColorStop(0,`rgba(150,125,70,${a})`);q.addColorStop(1,'rgba(150,125,70,0)');c.fillStyle=q;c.fillRect(X(x-r),Y(z-r),2*r*S,2*r*S)}
+c.setLineDash([S,S*.6]);c.strokeStyle='#ffffffaa';c.lineWidth=.14*S;for(let x of [-19,9])c.strokeRect(X(x),Y(33.6),10*S,2.6*S);c.setLineDash([]);
+c.strokeStyle=c.fillStyle='#fff';c.lineWidth=.24*S;
+const rect=(x,z,w,h)=>c.strokeRect(X(x),Y(z),w*S,h*S),arc=(x,z,r,a,b)=>{c.beginPath();c.arc(X(x),Y(z),r*S,a,b);c.stroke()},dot=(x,z)=>{c.beginPath();c.arc(X(x),Y(z),.3*S,0,7);c.fill()};
+rect(-52,-33,104,66);c.beginPath();c.moveTo(X(0),Y(-33));c.lineTo(X(0),Y(33));c.stroke();arc(0,0,9.15,0,7);dot(0,0);
+for(let s of [-1,1]){rect(s>0?35.5:-52,-20.15,16.5,40.3);rect(s>0?46.5:-52,-9.15,5.5,18.3);dot(s*41,0);
+ arc(s*41,0,9.15,s>0?Math.PI-.93:-.93,s>0?Math.PI+.93:.93);
+ for(let t of [-1,1]){let a=Math.atan2(-t,-s);arc(s*52,t*33,1,a-Math.PI/4,a+Math.PI/4)}}
+const tex=new THREE.CanvasTexture(fc);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=renderer.capabilities.getMaxAnisotropy();
+const pitchMesh=new THREE.Mesh(new THREE.PlaneGeometry(PW,PH),new THREE.MeshBasicMaterial({map:tex}));pitchMesh.rotation.x=-Math.PI/2;scene.add(pitchMesh);
+// Goals and nets
+const net=[];for(let s of [-1,1]){let x=s*52,V=(a,b,d)=>new THREE.Vector3(a,b,d),L=(a,b)=>net.push(a,b);
+ box(.2,2.6,.2,white,x,1.3,-3.66);box(.2,2.6,.2,white,x,1.3,3.66);box(.2,.2,7.5,white,x,2.6,0);
+ for(let i=0;i<=10;i++){let z=-3.66+i*.732;L(V(x,2.6,z),V(x+s*2,2,z));L(V(x+s*2,2,z),V(x+s*2.4,0,z))}
+ for(let j=0;j<=4;j++){let y=j*.5;L(V(x+s*(2.4-y*.2),y,-3.66),V(x+s*(2.4-y*.2),y,3.66))}}
+for(let s of [-1,1])for(let z of [-3.66,3.66])for(let i=0;i<=6;i++){const u=i/6;net.push(new THREE.Vector3(s*(52+u*2),2.6-u*.6,z),new THREE.Vector3(s*(52+u*2),0,z))}
+scene.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(net),new THREE.LineBasicMaterial({color:0xe8eef0,transparent:true,opacity:.6})));
+// Stands: four floors all the way round; long and end rows meet in the corners
+for(let side of [-1,1]){
+ for(let k=0;k<4;k++){const by=1.2+k*8;
+  for(let tier=0;tier<7;tier++){const y=by+tier*.92,z=side*(37+k*6+tier*1.45),x=side*(57+k*6+tier*1.35),m=tier%3===0?white:(tier%2?red:concrete),wide=2*(57+k*6+tier*1.35)+1.4,deep=2*(37+k*6+tier*1.45)-1.4;
+   box(wide,.62,2.05,m,0,y,z);box(wide,.22,2.15,black,0,y-.38,z);box(2,.6,deep,m,x,y,0);box(2.1,.22,deep,black,x,y-.38,0)}
+  if(k){box(2*(57+k*6-1),.7,.3,k%2?red:white,0,by-.7,side*(37+k*6-1.1));box(.3,.7,2*(37+k*6-1),k%2?red:white,side*(57+k*6-1.1),by-.7,0)}}
+ box(180,1,15,black,0,37,side*62);box(150,.5,.5,red,0,36.5,side*54.5);
+ box(15,1,109,black,side*82,37,0);box(.5,.5,109,red,side*74.5,36.5,0);
+ box(.6,39,88,black,side*84,17,0);box(172,39,.6,black,0,17,side*66);
+}
+// Floodlights: lamp rows under the roof and four corner masts with a soft glow
+const lamp=new THREE.MeshBasicMaterial({color:0xfdfdf0,fog:false});
+const glowCv=document.createElement('canvas');glowCv.width=glowCv.height=128;{const g=glowCv.getContext('2d'),q=g.createRadialGradient(64,64,0,64,64,64);q.addColorStop(0,'#ffffffff');q.addColorStop(.25,'#dfeaff88');q.addColorStop(1,'#dfeaff00');g.fillStyle=q;g.fillRect(0,0,128,128)}
+const glowTex=new THREE.CanvasTexture(glowCv),glowM=new THREE.SpriteMaterial({map:glowTex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false});
+const glow=(x,y,z,r)=>{const g=new THREE.Sprite(glowM);g.position.set(x,y,z);g.scale.set(r,r,1);scene.add(g)};
+for(let side of [-1,1]){for(let x=-66;x<=66;x+=12){box(2.6,.6,.4,lamp,x,35.9,side*54.4);glow(x,35.8,side*53.9,6)}
+ for(let z=-42;z<=42;z+=12){box(.4,.6,2.6,lamp,side*74.4,35.9,z);glow(side*73.9,35.8,z,6)}
+ for(let t of [-1,1]){const mx=side*88,mz=t*70;box(1.2,56,1.2,concrete,mx,28,mz);box(10,5,1,black,mx,57,mz);
+  for(let i=0;i<5;i++)for(let j=0;j<3;j++)box(1.4,1,.3,lamp,mx-4+i*2,55.6+j*1.4,mz-t*.7);glow(mx,57,mz-t*2,30)}}
+// Track, corner flags and dugouts
+const track=new THREE.Mesh(new THREE.PlaneGeometry(176,134),new THREE.MeshLambertMaterial({color:0x252c38}));track.rotation.x=-Math.PI/2;track.position.y=-.05;scene.add(track);
+for(let sx of [-1,1])for(let sz of [-1,1]){box(.08,1.6,.08,white,sx*52,.8,sz*33);box(.6,.4,.04,red,sx*52-sx*.3,1.4,sz*33)}
+for(let x of [-14,14]){box(8,.15,1.4,white,x,1.7,35.9);box(8,1.5,.15,black,x,.9,36.5);for(let i=0;i<7;i++)box(.7,.9,.7,red,x-3.3+i*1.1,.45,35.9)}
+for(let k=0;k<9;k++){let x=-34+k*8;box(.08,3,.08,concrete,x,39,-68);box(2.5,1.5,.06,k%2?red:white,x+1.3,39.8,-68)}
+flushStatic();
+
+// Fans: human figures drawn once, shown as camera-facing cards (2 triangles each)
+const hex=n=>'#'+n.toString(16).padStart(6,'0');
+function drawFans(g){g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,1024,256);
+ const sk='#8a5636',shade='#6f4129',hair='#14100e',red='#d10a2c',white='#f7f5f0';
+ for(let i=0;i<8;i++){const x=i*128+64,up=i%3,alt=i%4===3,shirt=alt?white:red,stripe=alt?red:white;
+  const limb=(pts,w,col)=>{g.strokeStyle=col;g.lineWidth=w;g.lineCap='round';g.lineJoin='round';g.beginPath();pts.forEach((p,j)=>g[j?'lineTo':'moveTo'](x+p[0],p[1]));g.stroke()};
+  const oval=(px,py,rx,ry,col)=>{g.fillStyle=col;g.beginPath();g.ellipse(x+px,py,rx,ry,0,0,7);g.fill()};
+  const box=(px,py,w,h,col)=>{g.fillStyle=col;g.fillRect(x+px,py,w,h)};
+  for(let s of [-1,1]){limb([[s*11,162],[s*15,204],[s*17,239]],17,'#171a22');limb([[s*16,245],[s*22,246]],13,'#0b0b0c')}
+  for(let s of [-1,1]){const a=up===0?[[s*28,96],[s*37,130],[s*35,164]]:up===1?[[s*27,94],[s*48,68],[s*44,28]]:[[s*27,94],[s*48,100],[s*36,62]];
+   limb(a.slice(1),11,sk);limb(a.slice(0,2),16,shirt);oval(a[2][0],a[2][1],7,8,sk)}
+  g.save();g.beginPath();g.moveTo(x-32,90);g.quadraticCurveTo(x,70,x+32,90);g.lineTo(x+22,166);g.lineTo(x-22,166);g.closePath();g.fillStyle=shirt;g.fill();g.clip();
+  for(let p of alt?[-5]:[-25,-5,15])box(p,70,10,100,stripe);g.restore();
+  box(-8,60,16,19,shade);
+  for(let s of [-1,1])oval(s*19,49,4,7,sk);
+  oval(0,46,19,24,sk);
+  g.fillStyle=hair;g.beginPath();g.moveTo(x-20,46);g.bezierCurveTo(x-23,14,x+23,14,x+20,46);g.lineTo(x+17,35);g.quadraticCurveTo(x,29,x-17,35);g.closePath();g.fill();
+  for(let s of [-1,1]){box(s*8-5,40,10,2.5,hair);oval(s*8,46,3.6,2.2,'#efe6df');oval(s*8,46,1.9,2,'#1d110b')}
+  limb([[0,47],[-2,56],[2,57]],2,shade);oval(0,63,8,2.8,'#9c5148');
+  const scarf=(x0,y0,w,h,vert)=>{for(let k=0;k<6;k++)vert?box(x0,y0+k*h/6,w,h/6+.5,k%2?white:red):box(x0+k*w/6,y0,w/6+.5,h,k%2?white:red)};
+  if(up===1){scarf(-52,14,104,14);for(let s of [-1,1]){oval(s*44,28,7,8,sk);for(let k=0;k<4;k++)box(s*52-(s<0?5:0),15+k*3.5,5,2,k%2?white:red)}}
+  else{limb([[-15,75],[0,85],[15,75]],10,red);scarf(-17,80,11,58,true);scarf(7,80,11,44,true);
+   for(let k=0;k<3;k++){box(-16+k*4,138,2,6,white);box(8+k*4,124,2,6,white)}}
+ }}
+function fanSkin(){const cv=document.createElement('canvas');cv.width=2048;cv.height=512;const t=new THREE.CanvasTexture(cv);t.anisotropy=renderer.capabilities.getMaxAnisotropy();
+ const m=new THREE.ShaderMaterial({uniforms:{map:{value:t}},side:THREE.DoubleSide,
+  vertexShader:`attribute vec2 corner;attribute vec2 cell;varying vec2 vUv;
+void main(){vUv=cell;vec4 w=modelMatrix*vec4(position,1.0);vec2 d=cameraPosition.xz-w.xz;vec2 n=d/max(length(d),0.001);
+vec3 p=w.xyz+vec3(n.y*corner.x,corner.y,-n.x*corner.x);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.0);
+if(distance(cameraPosition,w.xyz+vec3(0.0,1.2,0.0))<2.0)gl_Position=vec4(2.0,2.0,2.0,1.0);}`,
+  fragmentShader:`uniform sampler2D map;varying vec2 vUv;
+void main(){vec4 c=texture2D(map,vUv);if(c.a<0.5)discard;gl_FragColor=vec4(c.rgb*vec3(0.8,0.82,0.9),1.0);}`});
+ return {cv,t,m}}
+function makeCrowd(list){const skinSet=fanSkin(),g=new THREE.Group(),sectors=new Map();
+ for(let p of list){let k=Math.floor(p[0]/24)+','+Math.floor(p[2]/24);if(!sectors.has(k))sectors.set(k,[]);sectors.get(k).push(p)}
+ sectors.forEach(s=>{let pos=[],corner=[],uv=[],idx=[];
+  s.forEach((p,i)=>{let v=Math.floor(Math.random()*8),h=1.62+Math.random()*.22,w=h/2;
+   for(let [cx,cy] of [[0,0],[1,0],[1,1],[0,1]]){pos.push(p[0],p[1],p[2]);corner.push((cx-.5)*w,cy*h);uv.push((v+cx)/8,cy)}
+   let n=i*4;idx.push(n,n+1,n+2,n,n+2,n+3)});
+  let q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));q.setAttribute('corner',new THREE.Float32BufferAttribute(corner,2));q.setAttribute('cell',new THREE.Float32BufferAttribute(uv,2));q.setIndex(idx);
+  q.computeBoundingSphere();q.boundingSphere.radius+=2.5;g.add(new THREE.Mesh(q,skinSet.m))});
+ scene.add(g);return {g,skin:skinSet}}
+const seats=[],ours=[];
+for(let side of [-1,1])for(let k=0;k<4;k++)for(let row=0;row<7;row++){const y=1.2+k*8+row*.92+.31,hx=57+k*6+row*1.35,hz=37+k*6+row*1.45;
+ for(let x=-hx+.6;x<hx;x+=1.08)(side===1&&Math.abs(x)<26?ours:seats).push([x+(Math.random()-.5)*.25,y,side*hz]);
+ for(let z=-hz+1.2;z<hz-1;z+=1.09)seats.push([side*hx,y,z])}
+const homeCrowd=makeCrowd(seats),ourCrowd=makeCrowd(ours);
+function paintCrowd(cr,cols){drawFans(cr.skin.cv.getContext('2d'),cols);cr.skin.t.needsUpdate=true}
+// Big screen
+const scr=document.createElement('canvas');scr.width=1024;scr.height=256;const sctx=scr.getContext('2d');sctx.scale(.5,.5);
+const scrTex=new THREE.CanvasTexture(scr);scrTex.colorSpace=THREE.SRGBColorSpace;
+const screenMesh=new THREE.Mesh(new THREE.PlaneGeometry(36,9),new THREE.MeshBasicMaterial({map:scrTex,fog:false}));screenMesh.position.set(0,43,-56);scene.add(screenMesh);
+function drawScreen(a,b,d){sctx.fillStyle='#06090f';sctx.fillRect(0,0,2048,512);sctx.textAlign='center';sctx.fillStyle='#fff';
+ sctx.font='900 130px Arial';sctx.fillText(a,1024,190,1980);sctx.font='900 100px Arial';sctx.fillStyle='#ffd15a';sctx.fillText(b,1024,340,1980);sctx.font='60px Arial';sctx.fillStyle='#c6d0db';sctx.fillText(d,1024,450,1980);scrTex.needsUpdate=true}
+
+// Stadium signs: far roof edge and pitch-side boards
+function makeSign(cw,ch,w,h,y,z){const cv=document.createElement('canvas');cv.width=cw;cv.height=ch;const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=renderer.capabilities.getMaxAnisotropy();
+ const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t,fog:false}));m.position.set(0,y,z);scene.add(m);return {cv,t}}
+const roofSign=makeSign(1280,64,36,1.8,36.5,-54.2),boards=makeSign(4096,64,104,1.3,.65,-35.5);
+function drawSigns(title){let g=roofSign.cv.getContext('2d');g.fillStyle='#c9002a';g.fillRect(0,0,1280,64);g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.font='900 46px Arial';g.fillText(title,640,35,1240);roofSign.t.needsUpdate=true;
+ g=boards.cv.getContext('2d');g.textAlign='center';g.textBaseline='middle';g.font='900 42px Arial';for(let i=0;i<8;i++){g.fillStyle=i%2?'#fff':'#c9002a';g.fillRect(i*512,0,512,64);g.fillStyle=i%2?'#c9002a':'#fff';g.fillText(i%2?'ANTALYASPOR':title,i*512+256,35,490)}boards.t.needsUpdate=true}
+drawSigns('ADO PARK');
+
+// Banners hung on the floor fronts (far side and both ends)
+{const styles=[['ANTALYA BABADIR','#c9002a','#ffffff'],['ANTALYA BABADIR','#f5f3ed','#c9002a'],['ANTALYA BABADIR','#10141c','#ffffff'],['HAYDİ ŞİMŞEKLER','#c9002a','#ffffff'],['07 ANTALYA','#f5f3ed','#c9002a']];
+ const mats=styles.map(([t,bg,fg])=>{const cv=document.createElement('canvas');cv.width=1024;cv.height=160;const g=cv.getContext('2d');g.fillStyle=bg;g.fillRect(0,0,1024,160);g.strokeStyle=fg;g.lineWidth=8;g.strokeRect(10,10,1004,140);g.fillStyle=fg;g.font="900 96px Impact,'Arial Narrow',sans-serif";g.textAlign='center';g.textBaseline='middle';g.fillText(t,512,86,960);
+  const tx=new THREE.CanvasTexture(cv);tx.colorSpace=THREE.SRGBColorSpace;tx.anisotropy=renderer.capabilities.getMaxAnisotropy();return new THREE.MeshBasicMaterial({map:tx,side:THREE.DoubleSide})});
+ const order=[0,1,3,2,0,4,1,0],geo=new THREE.PlaneGeometry(15,2.3);let n=0;
+ const hang=(x,y,z,ry)=>{const m=new THREE.Mesh(geo,mats[order[n++%order.length]]);m.position.set(x,y,z);m.rotation.y=ry;scene.add(m)};
+ for(let k=1;k<4;k++){const y=k*8-.2,d=k*6-1.4;for(let i=-3;i<=3;i++)hang(i*17+(k%2?0:4),y,-(37+d),0);
+  for(let s of [-1,1])for(let i=-1;i<=1;i++)hang(s*(57+d),y,i*20,-s*Math.PI/2)}}
+// Team benches in front of the far stand
+{const glass=new THREE.MeshBasicMaterial({color:0x9fc4e8,transparent:true,opacity:.28,depthWrite:false,side:THREE.DoubleSide});
+ const skin=mat(0xc58a67),navy=mat(0x1c2a4a),dark=mat(0x14171d),kit=[red,mat(0x2458a5)],o=new THREE.Group();
+ const add=(geo,m,x,y,z)=>{const q=new THREE.Mesh(geo,m);q.position.set(x,y,z);o.add(q);return q},B=(w,h,d)=>new THREE.BoxGeometry(w,h,d),head=new THREE.SphereGeometry(.25,12,10);
+ [-11,11].forEach((x,t)=>{add(B(11,.14,1.9),white,x,2.55,-34.2);add(B(11,2.4,.1),glass,x,1.3,-35.05);for(let s of [-1,1])add(B(.14,2.5,1.8),white,x+s*5.5,1.3,-34.2);add(B(11,.3,1.9),dark,x,.15,-34.2);
+  for(let i=0;i<8;i++){const px=x-4.6+i*1.31;add(B(.8,1.1,.2),dark,px,1.05,-34.75);add(B(.62,.8,.4),kit[t],px,1.25,-34.35);add(head,skin,px,1.9,-34.3);add(B(.55,.25,.7),navy,px,.82,-34.05);add(B(.5,.55,.22),navy,px,.55,-33.7)}
+  const cx=x+(t?-6.8:6.8);add(B(.6,.9,.35),dark,cx,1.45,-33.9);add(B(.45,1,.3),navy,cx,.5,-33.9);add(head,skin,cx,2.18,-33.9)});
+ scene.add(o)}
+
+// Waving flags on all four sides of the pitch
+{const time={value:0},phase=[];
+ const make=(bg,fg,text)=>{const cv=document.createElement('canvas');cv.width=256;cv.height=160;const g=cv.getContext('2d');g.fillStyle=bg;g.fillRect(0,0,256,160);g.fillStyle=fg;g.fillRect(0,0,256,22);g.fillRect(0,138,256,22);g.font="900 64px Impact,'Arial Narrow',sans-serif";g.textAlign='center';g.textBaseline='middle';g.fillText(text,128,82,230);
+  const tx=new THREE.CanvasTexture(cv);tx.colorSpace=THREE.SRGBColorSpace;
+  return new THREE.ShaderMaterial({uniforms:{map:{value:tx},time},side:THREE.DoubleSide,
+   vertexShader:`uniform float time;varying vec2 vUv;varying float shade;
+void main(){vUv=uv;vec3 p=position;float ph=modelMatrix[3].x*.37+modelMatrix[3].z*.53,a=uv.x*7.0-time*6.0+ph;p.z+=sin(a)*.32*uv.x;p.y+=sin(a*.7)*.1*uv.x;shade=.86+.18*cos(a)*uv.x;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0);}`,
+   fragmentShader:`uniform sampler2D map;varying vec2 vUv;varying float shade;
+void main(){gl_FragColor=vec4(texture2D(map,vUv).rgb*shade,1.0);}`})};
+ const mats=[make('#c9002a','#f5f3ed','ADO'),make('#f5f3ed','#c9002a','07'),make('#c9002a','#f5f3ed','ANTALYA')];
+ const cloth=new THREE.PlaneGeometry(2.6,1.6,20,6);cloth.translate(1.3,0,0);const pole=new THREE.CylinderGeometry(.05,.05,1,6);let n=0;
+ const flag=(x,z,ry,h)=>{const p=new THREE.Mesh(pole,white);p.scale.y=h;p.position.set(x,h/2,z);scene.add(p);
+  const f=new THREE.Mesh(cloth,mats[n++%3]);f.position.set(x,h-.8,z);f.rotation.y=ry;f.onBeforeRender=()=>{time.value=performance.now()/1000};scene.add(f)};
+ for(let x=-48;x<=48;x+=8){if(Math.abs(Math.abs(x)-11)>7)flag(x,-36.3,0,4.2);flag(x,36.4,0,2.8)}
+ for(let s of [-1,1])for(let z=-30;z<=30;z+=7.5)flag(s*55.6,z,Math.PI/2,4.2)}
+
+// Footballers: jointed human figures, one instanced draw call per body part
+const teamShirt=[[mat(0xc9002a),mat(0xf2c200)],[mat(0x2458a5),mat(0x1f9d55)]],teamShorts=[mat(0xf2f2ef),mat(0x191e26)],teamStripe=[white,black];
+const cyl=(a,b,h)=>new THREE.CylinderGeometry(a,b,h,28);
+const ball3=(r)=>new THREE.SphereGeometry(r,24,18);
+const lathe=(pts,from=0,len=Math.PI*2,k=1)=>new THREE.LatheGeometry(pts.map(v=>new THREE.Vector2(v[0]*k,v[1])),len<1?6:32,from,len);
+const chestLine=[[0,-.3],[.15,-.29],[.138,-.18],[.163,-.03],[.212,.1],[.235,.185],[.218,.25],[.13,.295],[.062,.325],[0,.33]];
+const headGeo=new THREE.SphereGeometry(.125,48,36);{const a=headGeo.attributes.position;for(let i=0;i<a.count;i++){const y=a.getY(i);if(y<0){const q=(y/.125)**2;a.setX(i,a.getX(i)*(1-.34*q));if(a.getZ(i)>0)a.setZ(i,a.getZ(i)*(1-.4*q))}}headGeo.computeVertexNormals()}
+const G={shoulder:ball3(.088),joint:ball3(.052),knee:ball3(.06),eye:ball3(.017),iris:ball3(.008),nose:ball3(.019),ear:ball3(.03),
+ torso:lathe(chestLine),stripeF:lathe(chestLine,Math.PI-.25,.5,1.015),stripeB:lathe(chestLine,-.25,.5,1.015),
+ hips:lathe([[0,-.14],[.14,-.13],[.168,-.02],[.156,.09],[0,.11]]),neck:cyl(.05,.062,.14),head:headGeo,hair:new THREE.SphereGeometry(.131,48,20,0,Math.PI*2,0,Math.PI*.44),
+ brow:new THREE.BoxGeometry(.042,.009,.012),mouth:new THREE.BoxGeometry(.046,.011,.012),
+ sleeve:cyl(.064,.058,.17),upper:lathe([[0,-.18],[.04,-.165],[.05,-.05],[.058,.07],[.055,.15],[0,.17]]),fore:lathe([[0,-.155],[.029,-.14],[.034,-.07],[.047,.06],[.042,.135],[0,.155]]),hand:ball3(.042),
+ leg:cyl(.114,.093,.25),thigh:lathe([[0,-.24],[.056,-.22],[.068,-.09],[.092,.09],[.096,.2],[0,.23]]),shin:lathe([[0,-.22],[.037,-.205],[.044,-.11],[.067,.07],[.057,.18],[0,.215]]),boot:ball3(.07)};
+const lipM=mat(0x9a5248),skinM=mat(0xc58a67),hairM=mat(0x211c18),bootM=mat(0x15181c),partList=new Map();
+const skins=[0xe0ac88,0xc58a67,0xa96f4d,0x7d5136,0xd39b76].map(mat),hairs=[0x211c18,0x4a2f1c,0x0d0b0a,0x9a7440].map(mat);
+function backNumber(g,num){const cv=document.createElement('canvas');cv.width=cv.height=512;const x=cv.getContext('2d');x.scale(4,4);x.font='900 92px Arial';x.textAlign='center';x.textBaseline='middle';x.lineWidth=10;x.strokeStyle='#111';x.strokeText(num,64,68);x.fillStyle='#fff';x.fillText(num,64,68);
+ const m=new THREE.Mesh(new THREE.PlaneGeometry(.3,.3),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthWrite:false}));m.position.set(0,1.29,.15);g.add(m)}
+function part(shape,m,parent,x,y,z){let o=new THREE.Object3D();o.position.set(x,y,z);parent.add(o);if(!partList.has(shape))partList.set(shape,[]);partList.get(shape).push({o,m});return o}
+function joint(parent,x,y,z){let j=new THREE.Group();j.position.set(x,y,z);parent.add(j);return j}
+function makePlayer(x,z,team,num){
+ let g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(1.3);
+ let k0=num*7+team*3,skin=skins[k0%skins.length],hair=hairs[(num*5+team)%hairs.length];
+ let shirt=teamShirt[team][num===1?1:0],shorts=teamShorts[team],sock=teamShirt[team][0];
+ part(G.torso,shirt,g,0,1.22,0).scale.z=.62;for(let q of [G.stripeF,G.stripeB])part(q,teamStripe[team],g,0,1.22,0).scale.z=.62;part(G.hips,shorts,g,0,.93,0).scale.z=.72;
+ part(G.neck,skin,g,0,1.575,0);const hd=joint(g,0,1.575,0);hd.scale.setScalar(.86);part(G.head,skin,hd,0,0.140,0).scale.y=1.18;const cap=part(G.hair,hair,hd,0,.147,.004);cap.scale.y=1.18;cap.rotation.x=.45;
+ for(let s of [-1,1]){part(G.eye,white,hd,s*.042,0.147,-.11).scale.set(1.15,.7,.5);part(G.iris,bootM,hd,s*.042,0.147,-.12).scale.z=.5;part(G.brow,hair,hd,s*.043,0.175,-.116);part(G.ear,skin,hd,s*.122,0.135,.005).scale.set(.4,1.2,.8);}
+ part(G.nose,skin,hd,0,0.110,-.122).scale.set(.85,1.5,1);part(G.mouth,lipM,hd,0,0.070,-.11);backNumber(g,num);
+ let hips=[],knees=[],arms=[],elbows=[];
+ for(let s of [-1,1]){
+  let a=joint(g,s*.262,1.42,0);a.rotation.z=s*.12;part(G.upper,skin,a,0,-.16,0);part(G.sleeve,shirt,a,0,-.085,0);part(G.shoulder,shirt,a,-s*.012,-.022,0).scale.set(.82,.95,.82);let e=joint(a,0,-.32,0);part(G.joint,skin,e,0,0,0).scale.setScalar(.8);part(G.fore,skin,e,0,-.14,0);part(G.hand,skin,e,0,-.32,0).scale.set(.6,1.4,.95);part(G.nose,skin,e,-s*.012,-.3,-.036).scale.set(.75,1.7,.8);
+  let h=joint(g,s*.105,.93,0);part(G.thigh,skin,h,0,-.22,0);part(G.leg,shorts,h,0,-.11,0);let k=joint(h,0,-.45,0);part(G.knee,skin,k,0,0,0).scale.setScalar(.95);part(G.shin,sock,k,0,-.21,0);part(G.boot,bootM,k,0,-.435,-.05).scale.set(.9,.7,1.9);
+  arms.push(a);elbows.push(e);hips.push(h);knees.push(k)}
+ scene.add(g);return {g,hips,knees,arms,elbows,team,num,baseX:x,baseZ:z,phase:Math.random()*6}}
+function animate(p,phase){for(let i=0;i<2;i++){let a=phase===null?null:phase+i*Math.PI,run=a!==null;
+ p.hips[i].rotation.x=run?Math.sin(a)*.75:0;p.knees[i].rotation.x=run?-(Math.max(0,Math.cos(a))*1.3+.15):0;
+ p.arms[i].rotation.x=run?-Math.sin(a)*.7:0;p.elbows[i].rotation.x=run?1.1:.15}}
+const players=[],shape=[[-47,0],[-30,-22],[-33,-8],[-33,8],[-30,22],[-12,-18],[-16,0],[-12,18],[4,-20],[8,0],[4,20]];
+for(let t=0;t<2;t++)for(let i=0;i<11;i++){players.push(makePlayer(shape[i][0]*(t?-1:1),shape[i][1],t,i+1));animate(players[players.length-1],null)}
+const bodyMat=new THREE.MeshPhongMaterial({color:0xffffff,shininess:14,specular:0x1c1c1c});
+const squad=[...partList].map(([g,list])=>{let im=new THREE.InstancedMesh(g,bodyMat,list.length);im.frustumCulled=false;scene.add(im);return {im,list}});
+const shade=new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.3,depthWrite:false}),disc=new THREE.CircleGeometry(.6,14);disc.rotateX(-Math.PI/2);
+const shadows=new THREE.InstancedMesh(disc,shade,22);shadows.frustumCulled=false;scene.add(shadows);
+function syncPlayers(){for(let p of players)p.g.updateMatrixWorld(true);
+ for(let s of squad){for(let i=0;i<s.list.length;i++)s.im.setMatrixAt(i,s.list[i].o.matrixWorld);s.im.instanceMatrix.needsUpdate=true}
+ players.forEach((p,i)=>{dummy.position.set(p.g.position.x,.02,p.g.position.z);dummy.scale.setScalar(1);dummy.updateMatrix();shadows.setMatrixAt(i,dummy.matrix)});shadows.instanceMatrix.needsUpdate=true}
+function paintPlayers(){for(let s of squad){s.list.forEach((q,i)=>s.im.setColorAt(i,q.m.color));s.im.instanceColor.needsUpdate=true}}
+function ballTexture(){const W=1024,H=512,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d'),img=x.createImageData(W,H),f=(1+Math.sqrt(5))/2,P=[];
+ for(let a of [-1,1])for(let b of [-f,f])P.push([0,a,b],[a,b,0],[b,0,a]);
+ const unit=v=>{const l=Math.hypot(...v);return v.map(n=>n/l)},V=P.map(unit),F=[];
+ for(let i=0;i<12;i++)for(let j=i+1;j<12;j++)for(let k=j+1;k<12;k++){const near=(a,b)=>Math.hypot(...P[a].map((n,d)=>n-P[b][d]))<2.1;if(near(i,j)&&near(j,k)&&near(i,k))F.push(unit([0,1,2].map(d=>P[i][d]+P[j][d]+P[k][d])))}
+ const C=V.concat(F);
+ for(let py=0;py<H;py++)for(let px=0;px<W;px++){const th=(py+.5)/H*Math.PI,ph=(px+.5)/W*Math.PI*2,d=[-Math.cos(ph)*Math.sin(th),Math.cos(th),Math.sin(ph)*Math.sin(th)];
+  let a=-2,b=-2,n=0;C.forEach((c,i)=>{const q=(c[0]*d[0]+c[1]*d[1]+c[2]*d[2])*(i<12?1:.985);if(q>a){b=a;a=q;n=i}else if(q>b)b=q});
+  const col=a-b<.006?90:n<12?28:244,o=(py*W+px)*4;img.data[o]=img.data[o+1]=img.data[o+2]=col;img.data[o+3]=255}
+ x.putImageData(img,0,0);const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;return t}
+const ball=new THREE.Mesh(new THREE.SphereGeometry(.26,64,48),new THREE.MeshPhongMaterial({map:ballTexture(),shininess:60,specular:0x555555}));ball.position.set(0,.26,0);scene.add(ball);
+const ballShadow=new THREE.Mesh(disc,shade);ballShadow.position.y=.03;ballShadow.scale.setScalar(.4);scene.add(ballShadow);
+
+// ===== LEAGUE =====
+// [name, shirt, second colour, strength]
+const TEAMS=[['Antalyaspor',0xc9002a,0xf5f3ed,70],['Alanyaspor',0xf58220,0x1b7f3b,69],['Amed SFK',0x0b8f4d,0xc9002a,66],['Başakşehir',0xf36f21,0x14284b,74],['Beşiktaş',0x15181c,0xf5f3ed,83],['Çorum FK',0xc9002a,0x15181c,65],['Erzurumspor FK',0x1e5aa8,0xf5f3ed,65],['Fenerbahçe',0x14284b,0xf7d117,89],['Galatasaray',0xa90432,0xfdb912,90],['Gaziantep FK',0xb3001b,0x15181c,68],['Gençlerbirliği',0xc9002a,0x15181c,67],['Göztepe',0xf2c200,0xc9002a,74],['Kasımpaşa',0x14284b,0xf5f3ed,68],['Kocaelispor',0x0b8f4d,0x15181c,68],['Konyaspor',0x0b8f4d,0xf5f3ed,70],['Çaykur Rizespor',0x0b8f4d,0x1e5aa8,69],['Samsunspor',0xd0002b,0xf5f3ed,76],['Trabzonspor',0x7a1538,0x4bb3e6,82]];
+function fixtures(){let ids=[...Array(18).keys()],first=[];
+ for(let w=0;w<17;w++){let m=[];for(let i=0;i<9;i++){let a=ids[i],b=ids[17-i];m.push((i===0?w%2:i%2)?[b,a]:[a,b])}first.push(m);ids.splice(1,0,ids.pop())}
+ return first.concat(first.map(w=>w.map(p=>[p[1],p[0]])))}
+const FIX=fixtures(),KEY='adopark_sezon_v1';
+const fresh=()=>({week:0,table:TEAMS.map(()=>[0,0,0,0,0,0,0]),last:[]});// P,W,D,L,GF,GA,PTS
+let season=fresh();try{let s=JSON.parse(localStorage.getItem(KEY));if(s&&s.table&&s.table.length===18)season=s}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(season))}catch(e){}}
+function goalsFor(h,a,home){let mean=Math.max(.3,1.3+(TEAMS[h][3]-TEAMS[a][3])*.045+(home?.25:-.1)),L=Math.exp(-mean),k=0,p=1;do{k++;p*=Math.random()}while(p>L);return Math.min(k-1,6)}
+function record(h,a,x,y){for(let [t,f,g] of [[h,x,y],[a,y,x]]){let r=season.table[t];r[0]++;r[f>g?1:f===g?2:3]++;r[4]+=f;r[5]+=g;r[6]+=f>g?3:f===g?1:0}}
+const ranking=()=>[...TEAMS.keys()].sort((a,b)=>{let x=season.table[a],y=season.table[b];return y[6]-x[6]||(y[4]-y[5])-(x[4]-x[5])||y[4]-x[4]||TEAMS[a][0].localeCompare(TEAMS[b][0],'tr')});
+
+// ===== SOUND AND ANNOUNCEMENTS =====
+let soundOn=true,audio=null,crowdGain=null,anonsTimer;
+function initAudio(){if(audio)return;try{audio=new (window.AudioContext||window.webkitAudioContext)();
+ crowdGain=audio.createGain();crowdGain.gain.value=0;crowdGain.connect(audio.destination);stadiumBed(crowdGain)}catch(e){audio=null}}
+// Crowd bed rendered once: roar, hundreds of shouting voices, claps, drums, whistles and stadium echo
+async function stadiumBed(out){const rate=audio.sampleRate,L=16,X=2,ctx=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(2,rate*(L+X),rate),R=Math.random;
+ const noise=ctx.createBuffer(1,rate*3,rate);noise.getChannelData(0).forEach((_,i,d)=>d[i]=R()*2-1);
+ const mix=ctx.createGain(),verb=ctx.createConvolver(),ir=ctx.createBuffer(2,rate*2,rate),wet=ctx.createGain();
+ for(let c=0;c<2;c++)ir.getChannelData(c).forEach((_,i,d)=>d[i]=(R()*2-1)*Math.pow(1-i/d.length,3));
+ verb.buffer=ir;wet.gain.value=.35;mix.connect(ctx.destination);mix.connect(verb);verb.connect(wet);wet.connect(ctx.destination);
+ const pan=x=>{if(!ctx.createStereoPanner)return mix;const p=ctx.createStereoPanner();p.pan.value=x;p.connect(mix);return p};
+ for(let [hz,q,vol] of [[260,.7,.5],[520,.9,.42],[1100,1,.22],[2400,1,.07]])for(let side of [-.8,.8]){let n=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();n.buffer=noise;n.loop=true;f.type='bandpass';f.frequency.value=hz;f.Q.value=q;
+  g.gain.value=vol;for(let t=0;t<L+X;t+=1.3)g.gain.linearRampToValueAtTime(vol*(.6+R()*.8),t+R());n.connect(f);f.connect(g);g.connect(pan(side));n.start(0,R()*2)}
+ const formants=[[730,1090],[570,840],[400,2000],[300,870]];
+ for(let i=0;i<320;i++){let t=R()*(L+X-1.4),len=.25+R()*1.1,o=ctx.createOscillator(),env=ctx.createGain(),p=pan(R()*2-1),hz=110+R()*190;o.type='sawtooth';
+  o.frequency.setValueAtTime(hz,t);o.frequency.linearRampToValueAtTime(hz*(1.1+R()*.35),t+len*.4);o.frequency.linearRampToValueAtTime(hz*.85,t+len);
+  env.gain.setValueAtTime(0,t);env.gain.linearRampToValueAtTime(.025+R()*.05,t+len*.25);env.gain.linearRampToValueAtTime(0,t+len);o.connect(env);
+  for(let f of formants[i%4]){let b=ctx.createBiquadFilter();b.type='bandpass';b.frequency.value=f*(.9+R()*.2);b.Q.value=6;env.connect(b);b.connect(p)}o.start(t);o.stop(t+len)}
+ for(let t=0;t<L+X-1;t+=2){for(let at of [0,.5,1,1.25,1.5]){let o=ctx.createOscillator(),g=ctx.createGain(),s=t+at;o.frequency.setValueAtTime(140,s);o.frequency.exponentialRampToValueAtTime(55,s+.2);g.gain.setValueAtTime(.3,s);g.gain.exponentialRampToValueAtTime(.001,s+.28);o.connect(g);g.connect(mix);o.start(s);o.stop(s+.3);
+   for(let k=0;k<10;k++)burst(ctx,pan(R()*2-1),noise,s+R()*.05,.07,'bandpass',1100+R()*1500,.09)}}
+ for(let i=0;i<7;i++){let t=R()*(L-1),o=ctx.createOscillator(),g=ctx.createGain(),hz=2000+R()*900;o.frequency.setValueAtTime(hz,t);o.frequency.linearRampToValueAtTime(hz*1.25,t+.3);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.025,t+.05);g.gain.linearRampToValueAtTime(0,t+.45);o.connect(g);g.connect(pan(R()*2-1));o.start(t);o.stop(t+.5)}
+ const full=await ctx.startRendering(),n=rate*L,fade=rate*X,loop=audio.createBuffer(2,n,rate);let peak=.001;
+ for(let c=0;c<2;c++){const src=full.getChannelData(c),d=loop.getChannelData(c);d.set(src.subarray(0,n));for(let i=0;i<fade;i++){const u=i/fade;d[i]=src[i]*Math.sqrt(u)+src[n+i]*Math.sqrt(1-u)}for(let i=0;i<n;i++)peak=Math.max(peak,Math.abs(d[i]))}
+ for(let c=0;c<2;c++)loop.getChannelData(c).forEach((v,i,d)=>d[i]=v*.9/peak);
+ const src=audio.createBufferSource();src.buffer=loop;src.loop=true;src.connect(out);src.start();window.bedReady=true}
+function wakeAudio(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}initAudio();if(audio&&audio.state!=='running')audio.resume().catch(()=>{})}
+for(const ev of ['pointerup','touchend','click'])addEventListener(ev,wakeAudio,true);
+function crowdLevel(v,back){if(!audio||!crowdGain)return;let g=crowdGain.gain,t=audio.currentTime;g.cancelScheduledValues(t);g.setTargetAtTime(soundOn?v*.5:0,t,.15);if(back!==undefined)g.setTargetAtTime(soundOn?back*.5:0,t+3,1)}
+function tone(f,at,len,type,vol){if(!audio||!soundOn)return;let o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+at;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+len)}
+const whistle=n=>{for(let i=0;i<n;i++)tone(2350,i*.45,.35,'square',.06)};
+const drums=()=>[0,.5,1,1.25,1.5,2,2.5,3,3.25,3.5].forEach(t=>tone(95,t,.25,'sine',.5));
+// Announcements play real recordings (Hasan Mustan) added by the player; no synthetic voice
+const SLOTS=[['home','İç saha karşılama','Sevgili taraftarlar, ADO Park\'a hoş geldiniz!'],['away','Deplasman karşılama','Haydi Antalyaspor, deplasmanda da yanındayız!'],['goal','Antalyaspor golü','Gooool! Antalyaspor!'],['concede','Rakip golü','Haydi tribün, takımımızın arkasındayız!'],['half','Devre arası','İlk yarı sona erdi.'],['win','Galibiyet','Kazandık! Üç puan bizim!'],['end','Beraberlik veya yenilgi','Maç sona erdi. Başımız dik.'],['chant','Tribün tezahüratı (kayıt yoksa oyunun sesi çalar)','Antalyaspor! Antalyaspor!']];
+const raw={},decoded={};let voiceSrc=null;
+const store=()=>new Promise((ok,no)=>{let r=indexedDB.open('adopark_anons',1);r.onupgradeneeded=()=>r.result.createObjectStore('c');r.onsuccess=()=>ok(r.result);r.onerror=no});
+async function saveClip(k,buf){try{let s=(await store()).transaction('c','readwrite').objectStore('c');buf?s.put(buf,k):s.delete(k)}catch(e){}}
+async function loadClips(){try{let db=await store();for(let [k] of SLOTS){let r=db.transaction('c').objectStore('c').get(k);r.onsuccess=()=>{if(r.result){raw[k]=r.result;renderVoice()}}}}catch(e){}}
+function stopClip(){if(voiceSrc){try{voiceSrc.stop()}catch(e){}voiceSrc=null}}
+async function playClip(k){if(!soundOn||!raw[k])return;initAudio();if(!audio)return;audio.resume();
+ try{if(!decoded[k])decoded[k]=await audio.decodeAudioData(raw[k].slice(0))}catch(e){toast('Bu ses dosyası açılamadı');return}
+ if(k==='chant'&&voiceSrc)return;stopClip();let s=audio.createBufferSource();s.buffer=decoded[k];s.connect(audio.destination);s.onended=()=>{if(voiceSrc===s)voiceSrc=null};voiceSrc=s;s.start()}
+function announce(text,key){let el=document.getElementById('anons');el.textContent='📢 '+text;el.style.display='block';clearTimeout(anonsTimer);anonsTimer=setTimeout(()=>el.style.display='none',5000);playClip(key)}
+function renderVoice(){let box=document.getElementById('voiceBox'),open=document.getElementById('voiceDetails'),n=SLOTS.filter(s=>raw[s[0]]).length;
+ box.innerHTML=`<details class="card" id="voiceDetails" ${open&&open.open?'open':''}><summary><b>🎙️ HASAN MUSTAN ANONSLARI (${n}/${SLOTS.length})</b></summary><p>Her an için gerçek ses kaydını seçin. Kayıt yoksa anons yalnızca yazı olarak görünür.</p>`+
+ SLOTS.map(([k,t,line])=>`<div style="text-align:left;border-top:1px solid #ffffff22;padding:8px 0;font-size:12px"><b>${raw[k]?'✅':'▫️'} ${t}</b><br><span style="color:#91a0b1">Örnek: “${line}”</span><br><input type="file" accept="audio/*" id="f_${k}" style="max-width:100%">${raw[k]?`<button id="p_${k}">DİNLE</button><button class="dark" id="d_${k}">SİL</button>`:''}</div>`).join('')+'</details>';
+ for(let [k] of SLOTS){document.getElementById('f_'+k).onchange=async e=>{let f=e.target.files[0];if(!f)return;raw[k]=await f.arrayBuffer();delete decoded[k];saveClip(k,raw[k]);renderVoice()};
+  if(raw[k]){document.getElementById('p_'+k).onclick=()=>playClip(k);document.getElementById('d_'+k).onclick=()=>{stopClip();delete raw[k];delete decoded[k];saveClip(k,null);renderVoice()}}}}
+renderVoice();loadClips();
+
+// Crowd voices made in the browser: chant "An-tal-ya-spor", claps, drum and goal roar
+let chantBus=null,chantUntil=0;
+function noiseBuffer(ctx){let b=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return b}
+function burst(ctx,out,buf,at,len,type,freq,vol){let s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=buf;f.type=type;f.frequency.value=freq;f.Q.value=.8;
+ g.gain.setValueAtTime(.0001,at);g.gain.linearRampToValueAtTime(vol,at+.008);g.gain.exponentialRampToValueAtTime(.001,at+len);s.connect(f);f.connect(g);g.connect(out);s.start(at,Math.random()*(2.9-len),len)}
+function renderChant(ctx,out){const buf=noiseBuffer(ctx),start=ctx.currentTime+.05;
+ const A=[750,1200],O=[480,850],word=[[0,.3,A,196],[.36,.3,A,196],[.72,.3,A,233],[1.08,.6,O,175]];
+ for(let rep=0;rep<2;rep++){let t0=start+rep*3.3;
+  for(let [at,len,vowel,note] of word){let t=t0+at,env=ctx.createGain();
+   env.gain.setValueAtTime(.0001,t);env.gain.linearRampToValueAtTime(.11,t+.05);env.gain.setValueAtTime(.11,t+len*.7);env.gain.exponentialRampToValueAtTime(.001,t+len+.05);
+   vowel.forEach((hz,i)=>{let f=ctx.createBiquadFilter();f.type='bandpass';f.frequency.value=hz;f.Q.value=5;let g=ctx.createGain();g.gain.value=i?.8:1.3;env.connect(f);f.connect(g);g.connect(out)});
+   for(let v=0;v<12;v++){let o=ctx.createOscillator();o.type='sawtooth';o.frequency.value=note*(v%4===0?.5:1)*(1+(Math.random()-.5)*.04);o.connect(env);o.start(t+Math.random()*.04);o.stop(t+len+.1)}
+   let d=ctx.createOscillator(),dg=ctx.createGain();d.frequency.setValueAtTime(190,t);d.frequency.exponentialRampToValueAtTime(70,t+.18);dg.gain.setValueAtTime(.5,t);dg.gain.exponentialRampToValueAtTime(.001,t+.22);d.connect(dg);dg.connect(out);d.start(t);d.stop(t+.25);
+   burst(ctx,out,buf,t,.04,'bandpass',900,.5)}
+  burst(ctx,out,buf,t0+1.0,.11,'highpass',4500,.25);
+  for(let at of [1.8,2.16,2.52,2.7,2.88])for(let k=0;k<7;k++)burst(ctx,out,buf,t0+at+Math.random()*.035,.09,'bandpass',1300+Math.random()*1200,.32)}
+ return 6.6}
+// Original stadium march (150 BPM): brass melody, bass, drums, claps and a crowd "hey"
+function renderMarch(ctx,out){const buf=noiseBuffer(ctx),start=ctx.currentTime+.06,B=.4,F=n=>440*Math.pow(2,(n-69)/12);
+ const note=(n,at,len,vol,type,cut,voices)=>{const t=start+at*B,d=len*B,g=ctx.createGain(),f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=cut;
+  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol,t+.02);g.gain.setValueAtTime(vol,t+d*.75);g.gain.exponentialRampToValueAtTime(.001,t+d);f.connect(g);g.connect(out);
+  for(let v=0;v<voices;v++){const o=ctx.createOscillator();o.type=type;o.frequency.value=F(n);o.detune.value=(v-(voices-1)/2)*9;o.connect(f);o.start(t);o.stop(t+d+.05)}};
+ const kick=at=>{const t=start+at*B,o=ctx.createOscillator(),g=ctx.createGain();o.frequency.setValueAtTime(160,t);o.frequency.exponentialRampToValueAtTime(45,t+.16);g.gain.setValueAtTime(.7,t);g.gain.exponentialRampToValueAtTime(.001,t+.24);o.connect(g);g.connect(out);o.start(t);o.stop(t+.26)};
+ const clap=at=>{for(let k=0;k<5;k++)burst(ctx,out,buf,start+at*B+Math.random()*.025,.11,'bandpass',1200+Math.random()*1200,.22)};
+ const A=[[64,0,.75],[64,.75,.25],[69,1,1],[72,2,1],[71,3,.5],[69,3.5,.5],[67,4,1.5],[64,5.5,.5],[67,6,2]],
+       C=[[65,0,.75],[65,.75,.25],[69,1,1],[72,2,1],[74,3,1],[76,4,2],[74,6,1],[76,7,1]],
+       D=[[81,0,1],[79,1,.5],[76,1.5,.5],[77,2,1],[76,3,1],[74,4,1],[72,5,1],[71,6,1],[76,7,1]],E=[[81,0,4]];
+ const bars=[[A,[45,43]],[C,[41,40]],[A,[45,43]],[D,[41,40]],[E,[45]]];
+ bars.forEach(([mel,bass],i)=>{const o=i*8,len=mel===E?4:8;
+  for(let [n,at,d] of mel){note(n,o+at,d,.085,'sawtooth',3200,3);note(n-12,o+at,d,.06,'square',1500,2)}
+  for(let j=0;j<len;j++){note(bass[j<4?0:1],o+j,.45,.18,'sawtooth',500,1);note(bass[j<4?0:1]+12,o+j+.5,.4,.1,'sawtooth',800,1);kick(o+j);if(j%2)clap(o+j);burst(ctx,out,buf,start+(o+j+.5)*B,.05,'highpass',7000,.14)}
+  if(i%2){for(let at of [6,7,7.5]){for(let v=0;v<9;v++)note(52+(v%3)*5+Math.random(),o+at,.4,.02,'sawtooth',1300,1);burst(ctx,out,buf,start+(o+at)*B,.2,'bandpass',800,.6)}}
+  for(let k=0;k<4;k++)burst(ctx,out,buf,start+(o+len-1+k/4)*B,.09,'bandpass',1800,.12+k*.07)});
+ burst(ctx,out,buf,start,1.2,'highpass',5000,.35);burst(ctx,out,buf,start+32*B,1.5,'highpass',5000,.4);
+ return 36*B+.3}
+// Victory song: the player's own audio file, otherwise the game's march
+let song=null,songSrc=null,songName='';
+let marchBuf=null,songTurn=0,songGain=null;
+function duck(on){if(songGain)songGain.gain.setTargetAtTime(on?.07:.25,audio.currentTime,.15)}
+function stopSong(){songTurn++;if(songSrc){try{songSrc.stop()}catch(e){}songSrc=null}}
+// marches loop in the stadium: the player's own file if added, otherwise the game's march
+async function playSong(){if(!soundOn)return;wakeAudio();if(!audio)return;stopSong();const turn=songTurn;let buf=null;
+ if(song){try{buf=await audio.decodeAudioData(song.slice(0))}catch(e){toast('Şarkı dosyası açılamadı')}}
+ if(!buf){if(!marchBuf){const Off=window.OfflineAudioContext||window.webkitOfflineAudioContext,rate=audio.sampleRate,off=new Off(2,Math.ceil(rate*14.4),rate),comp=off.createDynamicsCompressor();comp.connect(off.destination);renderMarch(off,comp);marchBuf=await off.startRendering()}buf=marchBuf}
+ if(turn!==songTurn||!soundOn)return;const src=audio.createBufferSource(),g=audio.createGain();src.buffer=buf;src.loop=true;g.gain.value=.25;songGain=g;const soft=audio.createBiquadFilter();soft.type='lowpass';soft.frequency.value=3800;src.connect(soft);soft.connect(g);g.connect(audio.destination);src.start();songSrc=src}
+addEventListener('pointerdown',()=>{if(!songSrc)playSong()},{once:true});
+async function setSong(file){song=await file.arrayBuffer();songName=file.name;await saveClip('song',song);await saveClip('songName',songName);showHub()}
+async function loadSong(){try{const db=await store();for(let k of ['song','songName']){const r=db.transaction('c').objectStore('c').get(k);r.onsuccess=()=>{if(r.result){if(k==='song')song=r.result;else songName=r.result}}}}catch(e){}}
+loadSong();
+function chantSound(){if(!soundOn){soundOn=true;document.getElementById('sound').textContent='SES AÇIK';crowdLevel(.35)}wakeAudio();if(!audio){toast('Bu tarayıcıda ses açılamadı');return}
+ if(raw.chant){audio.decodeAudioData(raw.chant.slice(0)).then(()=>playClip('chant')).catch(()=>{delete raw.chant;chantSound()});return}
+ if(audio.currentTime<chantUntil)return;chantBus=audio.createGain();chantBus.gain.value=.9;let comp=audio.createDynamicsCompressor();chantBus.connect(comp);comp.connect(audio.destination);
+ chantUntil=audio.currentTime+renderChant(audio,chantBus)}
+function roar(){if(!soundOn||!audio)return;let buf=noiseBuffer(audio),t=audio.currentTime;for(let hz of [500,900,1500]){let s=audio.createBufferSource(),f=audio.createBiquadFilter(),g=audio.createGain();s.buffer=buf;s.loop=true;f.type='bandpass';f.frequency.value=hz;f.Q.value=1;
+ g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.3,t+.25);g.gain.exponentialRampToValueAtTime(.001,t+4);s.connect(f);f.connect(g);g.connect(audio.destination);s.start(t);s.stop(t+4.1)}}
+
+// Match commentator: real human recordings (several takes per moment), deepened on playback
+const SP=[['start','Maç başlangıcı',"Antalya’dan selam! ADO Park’ta perde açılıyor! / Atkılar havaya sevgili seyirciler, Şimşekler sahada!"],['mid','Orta saha oyunu',"Top ayakta, akıl başta. Sabırla örüyoruz. / Orta sahada kıyasıya bir mücadele var. / Tribün söylüyor, takım oynuyor."],['attack','Antalyaspor atağı',"Şimşek çaktı! Antalyaspor akıyor! / Kırmızı beyaz dalga geliyor, tutabilene aşk olsun!"],['shot','Şut anı',"Vur be evladım, tam sırası! / Kaleyi gördü... vuruyooor!"],['goal','Antalyaspor golü',"Gooool! Şimşek düştü ADO Park’a! / Goool goool! Ağlar sallanıyor, tribün uçuyor! / İşte bu! Kırmızı beyazın golü!"],['danger','Rakip atağı',"Aman ha! Kapatın o boşluğu! / Rakip sokuluyor, gözler dört açılsın!"],['concede','Rakip golü',"Canımız sıkıldı ama başımız dik! / Bir gol yedik, bin destek veriyoruz!"],['half','Devre arası',"Devre arası. Sesinizi dinlendirin, ikinci yarıda lazım olacak!"],['full','Maç sonu',"Maç sona erdi. Yüreğinize sağlık sevgili taraftarlar! / Bitiş düdüğü! Bir sonraki maçta yine omuz omuza!"]];
+const HM={"start": ["Antalya’dan selam! ADO Park’ta perde açılıyor!", "Atkılar havaya sevgili seyirciler, Şimşekler sahada!"], "mid": ["Top ayakta, akıl başta. Sabırla örüyoruz.", "Orta sahada kıyasıya bir mücadele var.", "Tribün söylüyor, takım oynuyor."], "attack": ["Şimşek çaktı! Antalyaspor akıyor!", "Kırmızı beyaz dalga geliyor, tutabilene aşk olsun!"], "shot": ["Vur be evladım, tam sırası!", "Kaleyi gördü... vuruyooor!"], "goal": ["Gooool! Şimşek düştü ADO Park’a!", "Goool goool! Ağlar sallanıyor, tribün uçuyor!", "İşte bu! Kırmızı beyazın golü!"], "danger": ["Aman ha! Kapatın o boşluğu!", "Rakip sokuluyor, gözler dört açılsın!"], "concede": ["Canımız sıkıldı ama başımız dik!", "Bir gol yedik, bin destek veriyoruz!"], "half": ["Devre arası. Sesinizi dinlendirin, ikinci yarıda lazım olacak!"], "full": ["Maç sona erdi. Yüreğinize sağlık sevgili taraftarlar!", "Bitiş düdüğü! Bir sonraki maçta yine omuz omuza!"]};
+const takes={};let spMode=3,spikerSrc=null,spikerTimer,talkAt=0,deep=1,rec=null,shown=false;
+try{deep=+localStorage.getItem('adopark_deep')||1}catch(e){}
+function stopSpiker(){if(spikerSrc){try{spikerSrc.stop()}catch(e){}spikerSrc=null}}
+async function playTake(k){if(!soundOn||!takes[k]||!takes[k].length)return;initAudio();if(!audio)return;audio.resume();
+ let buf;try{buf=await audio.decodeAudioData(takes[k][Math.floor(Math.random()*takes[k].length)].slice(0))}catch(e){toast('Bu ses kaydı açılamadı');return}
+ stopSpiker();let s=audio.createBufferSource(),bass=audio.createBiquadFilter(),comp=audio.createDynamicsCompressor(),g=audio.createGain();s.buffer=buf;s.playbackRate.value=deep;
+ bass.type='lowshelf';bass.frequency.value=230;bass.gain.value=deep<1?3:0;comp.threshold.value=-24;comp.ratio.value=6;g.gain.value=1.25;
+ s.connect(bass);bass.connect(comp);comp.connect(g);g.connect(audio.destination);
+ const echo=audio.createDelay(),fb=audio.createGain(),wet=audio.createGain();echo.delayTime.value=.17;fb.gain.value=.12;wet.gain.value=.08;g.connect(echo);echo.connect(fb);fb.connect(echo);echo.connect(wet);wet.connect(audio.destination);s.onended=()=>{if(spikerSrc===s){spikerSrc=null;duck(false)}};spikerSrc=s;duck(true);s.start()}
+function spiker(text,urgent,key){if(spMode===2||!match)return;let now=performance.now();if(!urgent&&now<talkAt)return;talkAt=now+(urgent?6000:7000);
+ if(spMode===3&&HM[key]){text=pick(HM[key])+(['goal','concede','full'].includes(key)?' '+scoreLine()+'.':'')}
+ let el=document.getElementById('spiker');el.textContent='🎙️ '+text;el.style.display='block';clearTimeout(spikerTimer);spikerTimer=setTimeout(()=>el.style.display='none',5000);say(text,urgent,key,match,0)}
+let voiceName='';try{voiceName=localStorage.getItem('adopark_ses')||''}catch(e){}
+const trVoices=()=>window.speechSynthesis?speechSynthesis.getVoices().filter(v=>v.lang.toLowerCase().startsWith('tr')):[];
+const voiceRank=v=>/natural|neural/i.test(v.name)?4:/premium|enhanced|gelişmiş/i.test(v.name)?3:/online|google/i.test(v.name)?2:1;
+function bestVoice(){const l=trVoices();return l.find(v=>v.name===voiceName)||l.sort((a,b)=>voiceRank(b)-voiceRank(a))[0]}
+function voicePicker(){const l=trVoices(),b=bestVoice(),esc=t=>t.replace(/[&<>"]/g,'');return l.length?`<div class="card"><b>Spiker sesi</b><br><select id="voice" style="max-width:100%">${l.map(v=>`<option value="${esc(v.name)}" ${v===b?'selected':''}>${esc(v.name)}</option>`).join('')}</select><br><button class="dark" id="try">SESİ DENE</button></div>`:''}
+if(window.speechSynthesis)speechSynthesis.getVoices();
+function speak(text,urgent){const v=bestVoice(),tts=window.speechSynthesis;if(!tts||(tts.getVoices().length&&!v))return;if(urgent)tts.cancel();
+ for(let part of text.match(/[^.!?]+[.!?…]*/g)||[text]){if(!part.trim())continue;let u=new SpeechSynthesisUtterance(part.trim());u.lang='tr-TR';if(v)u.voice=v;const hot=part.includes('!');u.volume=1;u.pitch=hot?1.05:.95;u.rate=urgent&&hot?1.08:1;u.onstart=()=>duck(true);u.onend=u.onerror=()=>duck(false);tts.speak(u)}}
+function say(text,urgent,key,m,tries){setTimeout(()=>{if(spMode===2||!soundOn||match!==m)return;
+ if(voiceSrc){if(urgent&&tries<20)say(text,urgent,key,m,tries+1);return}// let the announcer finish first
+ if(spMode===3&&takes[key]&&takes[key].length){if(urgent||!spikerSrc)playTake(key);return}
+ if(spMode===0){const has=takes[key]&&takes[key].length;if(has){if(urgent||!spikerSrc)playTake(key);return}if(key!=='goal'&&key!=='concede')return}// kayıt yoksa gol anonsu cihaz sesiyle okunur
+ const tts=window.speechSynthesis;if(!tts||(!urgent&&tts.speaking))return;speak(text,urgent)},tries?400:120)}
+const hush=()=>{if(window.speechSynthesis)speechSynthesis.cancel();stopSpiker();duck(false);document.getElementById('spiker').style.display='none'};
+
+// Recording panel
+async function addTake(k,buf){(takes[k]=takes[k]||[]).push(buf);await saveClip('sp_'+k,takes[k]);renderSpiker()}
+async function toggleRecord(k){if(rec){let same=rec.key===k;rec.mr.stop();if(same)return}
+ try{let stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}),mr=new MediaRecorder(stream),parts=[];
+  mr.ondataavailable=e=>parts.push(e.data);mr.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());if(rec&&rec.mr===mr)rec=null;await addTake(k,await new Blob(parts).arrayBuffer())};
+  rec={mr,key:k};mr.start();renderSpiker()}catch(e){toast('Mikrofon açılamadı. Dosya seçin.');alert('Mikrofon açılamadı. Telefonun ses kaydedicisiyle kaydedip "Dosya seç" ile ekleyin.')}}
+function renderSpiker(){const $$=id=>document.getElementById(id);let old=$$('spDetails'),open=old&&old.open,n=SP.filter(s=>takes[s[0]]&&takes[s[0]].length).length;
+ $$('spikerBox').innerHTML=`<details class="card" id="spDetails" ${open?'open':''}><summary><b>🎤 SPİKER SESİ (${n}/${SP.length})</b></summary><p>Heyecanla, bağırarak okuyun. Her an için birkaç farklı kayıt ekleyebilirsiniz; maçta rastgele biri çalar.</p>
+ <p>Ses tonu: <select id="deep"><option value="1">Normal</option><option value="0.9">Kalın</option><option value="0.8">Çok kalın</option></select></p>`+
+ SP.map(([k,t,line])=>{let c=takes[k]?takes[k].length:0;return `<div style="text-align:left;border-top:1px solid #ffffff22;padding:8px 0;font-size:12px"><b>${c?'✅':'▫️'} ${t}</b> ${c?`(${c} kayıt)`:''}<br><span style="color:#ffd15a">“${line}”</span><br><button id="r_${k}">${rec&&rec.key===k?'⏹ DURDUR':'🎤 KAYDET'}</button>${c?`<button class="dark" id="t_${k}">DİNLE</button><button class="dark" id="x_${k}">SİL</button>`:''}<br><input type="file" accept="audio/*" multiple id="s_${k}" style="max-width:100%"></div>`}).join('')+'</details>';
+ $$('deep').value=String(deep);$$('deep').onchange=e=>{deep=+e.target.value;try{localStorage.setItem('adopark_deep',deep)}catch(x){}};
+ for(let [k] of SP){$$('r_'+k).onclick=()=>toggleRecord(k);$$('s_'+k).onchange=async e=>{for(let f of [...e.target.files])await addTake(k,await f.arrayBuffer())};
+  if(takes[k]&&takes[k].length){$$('t_'+k).onclick=()=>playTake(k);$$('x_'+k).onclick=()=>{stopSpiker();delete takes[k];saveClip('sp_'+k,null);renderSpiker()}}}}
+async function loadTakes(){try{let db=await store();for(let [k] of SP){let r=db.transaction('c').objectStore('c').get('sp_'+k);r.onsuccess=()=>{if(r.result){takes[k]=r.result;renderSpiker()}}}}catch(e){}}
+renderSpiker();loadTakes();
+const teamName=t=>t===0?'Antalyaspor':TEAMS[match.opp][0],pick=a=>a[Math.floor(Math.random()*a.length)];
+const scoreLine=()=>`Antalyaspor ${match.score[0]}, ${TEAMS[match.opp][0]} ${match.score[1]}`;
+function commentPass(attackX){let t=carrier<11?0:1,no=players[carrier].num,team=teamName(t);
+ if(attackX>20)spiker(pick([`${team} atakta! ${no} numara topla ilerliyor.`,`${team} rakip kaleye yaklaşıyor.`,`Tehlikeli bölgede top ${no} numarada!`]),false,t===0?'attack':'danger');
+ else spiker(pick([`${team} pas yapıyor.`,`Top şimdi ${no} numarada, ${team} oyunu kuruyor.`,`Dakika ${Math.floor(match.min)}. ${scoreLine()}.`]),false,'mid')}
+
+// ===== MATCH =====
+let match=null,matchTime=0,speed=1,jump=0,carrier=9,passT=0,passDur=1,from=new THREE.Vector3(),shot=null,pause=0;
+function setupMatch(){let w=season.week,pair=FIX[w].find(p=>p.includes(0)),home=pair[0]===0,opp=home?pair[1]:pair[0],O=TEAMS[opp];
+ const ev=events(opp,home);
+ match={w,home,opp,ev,min:0,score:[0,0],half:1,over:false,next:0};
+ if(season.live&&season.live.w===w)Object.assign(match,season.live);
+ let kit=[0xc9002a,0xb3001b,0xd0002b,0xa90432,0x7a1538].includes(O[1])?O[2]:O[1];
+ teamShirt[1][0].color.set(kit);teamShirt[1][1].color.set(kit===0x1f9d55?0x777777:0x1f9d55);
+ paintCrowd(ourCrowd,[0xc9002a,0xf5f3ed]);paintCrowd(homeCrowd,home?[0xc9002a,0xf5f3ed]:[O[1],O[2]]);
+ players.forEach((p,i)=>{p.g.position.set(p.baseX,0,p.baseZ)});players.forEach(p=>animate(p,null));syncPlayers();paintPlayers();carrier=9;passT=0;shot=null;pause=4/speed;ball.position.set(0,.26,0);from.copy(ball.position);
+ flareOn=true;drawSigns(home?'ADO PARK':O[0].toLocaleUpperCase('tr'));refreshScore();
+ document.getElementById('banner').textContent=`${w+1}. HAFTA • ${home?'ADO PARK • İÇ SAHA':'DEPLASMAN TRİBÜNÜ'} • AKŞAM 20:00 • ${O[0].toLocaleUpperCase('tr')}`;
+ initAudio();if(audio)audio.resume();crowdLevel(.6);whistle(1);
+ announce(`Sevgili taraftarlar, ${home?"ADO Park'a":'deplasman tribününe'} hoş geldiniz. ${w+1}. hafta: ${TEAMS[pair[0]][0]}, ${TEAMS[pair[1]][0]} karşısında. Haydi Antalyaspor!`,home?'home':'away');talkAt=0;spiker(`${home?"ADO Park'tan":'Deplasmandan'} herkese merhaba! ${TEAMS[pair[0]][0]}, ${TEAMS[pair[1]][0]} maçı başlıyor.`,true,'start')}
+function refreshScore(){let m=match,a='ANTALYASPOR',b=TEAMS[m.opp][0].toLocaleUpperCase('tr'),s=m.score;if(!m.home){[a,b]=[b,a];s=[s[1],s[0]]}
+ let line=`${a} ${s[0]} — ${s[1]} ${b}`,min=m.over?'MS':Math.floor(m.min)+"'";
+ document.getElementById('score').textContent=`${min} • ${line}`;drawScreen(line,min,`${m.home?'ADO Park':'Deplasman'} • Süper Lig ${m.w+1}. Hafta`)}
+function goalFlash(){const el=document.getElementById('golflash');el.style.display='block';clearTimeout(el.timer);el.timer=setTimeout(()=>el.style.display='none',3000)}
+function goal(t,no){let m=match;goalFlash();m.score[t]++;refreshScore();pause=5;spiker(`Gooool! Gol, gol, gol! ${teamName(t)}, ${no} numarayla ağları havalandırıyor! ${scoreLine()}.`,true,t===0?'goal':'concede');
+ let s=m.home?m.score:[m.score[1],m.score[0]],skor=`Skor ${s[0]}, ${s[1]}.`;
+ if(t===0){jump=6;flareOn=true;crowdLevel(1,.35);roar();drums();announce(`Gooool! Antalyaspor'umuzun golü ${no} numaradan! ${skor}`,'goal')}
+ else{crowdLevel(m.home?.08:.8,.3);announce(`${TEAMS[m.opp][0]} golü buldu. ${skor} Takımımızın arkasındayız!`,'concede')}}
+function playRound(w,home,x,y,ev){season.last=FIX[w].map(([h,a])=>{let p,q;if(h===0||a===0){p=home?x:y;q=home?y:x}else{p=goalsFor(h,a,true);q=goalsFor(a,h,false)}record(h,a,p,q);return [h,a,p,q]});
+ season.paper={w,home,opp:FIX[w].find(p=>p.includes(0)).find(t=>t!==0),x,y,goals:ev.map(e=>[Math.floor(e.min),e.team,e.no])};season.week++;delete season.live;save()}
+function events(opp,home){let ev=[];for(let t=0;t<2;t++){let n=t===0?goalsFor(0,opp,home):goalsFor(opp,0,!home);for(let i=0;i<n;i++)ev.push({min:3+Math.random()*85,team:t,no:2+Math.floor(Math.random()**.6*10)})}return ev.sort((a,b)=>a.min-b.min)}
+function saveGame(){const m=match;if(m&&!m.over){const sc=[...m.score];season.live={w:m.w,ev:m.ev,min:m.min,score:sc,half:m.half,next:sc[0]+sc[1]}}
+ let stored=true;try{localStorage.setItem(KEY,JSON.stringify(season))}catch(e){stored=false}
+ try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(season)],{type:'application/json'}));a.download='ado_park_kayit.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}catch(e){}
+ const msg=stored?'OYUN KAYDEDİLDİ • YEDEK DOSYA İNDİRİLİYOR':'CİHAZA KAYDEDİLEMEDİ • YEDEK DOSYAYI SAKLAYIN';toast(msg);if($('saveMsg'))$('saveMsg').textContent=msg}
+async function loadGame(file){try{const d=JSON.parse(await file.text());if(!d||!Array.isArray(d.table)||d.table.length!==18||!Number.isInteger(d.week))throw 0;stopAuto();season=d;save();showHub()}catch(e){$('saveMsg').textContent='Bu dosya bir ADO PARK kaydı değil.'}}
+function simulate(){if(season.week>=34)return;let w=season.week,pair=FIX[w].find(p=>p.includes(0)),home=pair[0]===0,ev=events(home?pair[1]:pair[0],home);playRound(w,home,ev.filter(e=>!e.team).length,ev.filter(e=>e.team).length,ev)}
+let autoTimer=null,hubTimer=null;
+function stopAuto(){clearInterval(autoTimer);autoTimer=null}
+function toggleAuto(){if(autoTimer){stopAuto();showHub();return}autoTimer=setInterval(()=>{simulate();if(season.week>=34)stopAuto();showHub()},2500);showHub()}
+function newspapers(){const r=season.paper;if(!r)return '';const O=TEAMS[r.opp][0],d=r.x-r.y,pk=a=>a[(r.w+r.x+r.y)%a.length];
+ const heads=d>=3?['ADO PARK’TA GOL YAĞMURU','FIRTINA GİBİ','DURDURABİLENE AŞK OLSUN']:d>0?['ÜÇ PUAN CEPTE','ŞİMŞEKLER ÇAKTI','KIRMIZI BEYAZ SEVİNÇ']:d===0?(r.x?['PUANLAR PAYLAŞILDI','NEFES KESTİ, KAZANAN YOK','BİR PUANLA YETİNDİK']:['GOL SESİ ÇIKMADI','KİLİT AÇILMADI','SESSİZ 90 DAKİKA']):d<=-3?['AĞIR GECE','BÖYLE OLMAZ','TOPARLANMA ZAMANI']:['KIL PAYI KAÇTI','BU KEZ OLMADI','BAŞLAR DİK'];
+ const score=r.home?`Antalyaspor ${r.x} - ${r.y} ${O}`:`${O} ${r.y} - ${r.x} Antalyaspor`;
+ const list=t=>r.goals.filter(g=>g[1]===t).map(g=>`${g[2]} numara (${g[0]}’)`).join(', ')||'yok';
+ const pos=ranking().indexOf(0)+1;
+ const side=[`Antalyaspor golleri: ${list(0)}. ${O} golleri: ${list(1)}.`,`${r.w+1}. haftanın ardından Antalyaspor ${season.table[0][6]} puanla ${pos}. sırada.`];
+ return `<div class="paper"><div class="mast">ADO PARK POSTASI</div><small>${r.w+1}. hafta, ${r.home?'iç saha':'deplasman'}</small><h2>${pk(heads)}</h2><div class="pscore">${score}</div><p>${side[0]}</p><p>${side[1]}</p></div>
+ <div class="paper mini"><div class="mast">TRİBÜN GAZETESİ</div><h3>${d>0?'Tribün coştu':d===0?'Tribün yarım sevinçte':'Tribün takımın arkasında'}</h3><p>${score}</p></div>`}
+function finish(){let m=match;m.over=true;whistle(3);refreshScore();
+ playRound(m.w,m.home,m.score[0],m.score[1],m.ev);let d=m.score[0]-m.score[1];spiker(`Ve maç bitti! ${scoreLine()}.`,true,'full');
+ announce(`Maç sona erdi. ${d>0?'Kazandık! Üç puan bizim!':d<0?'Bu kez olmadı. Başımız dik, haftaya yine tribündeyiz.':'Karşılaşma berabere bitti.'}`,d>0?'win':'end');
+ if(d>0){jump=18;flareOn=true;crowdLevel(.5,.15);playSong()}else crowdLevel(.15);
+ hubTimer=setTimeout(showHub,Math.max(6000,12000/speed))}
+function skipMatch(){const m=match;if(!m)return;if(!m.over){m.score=[m.ev.filter(e=>!e.team).length,m.ev.filter(e=>e.team).length];m.min=90;shot=null;finish()}clearTimeout(hubTimer);hush();showHub()}
+function updateMatch(dt){
+ if(jump>0){jump-=dt;ourCrowd.g.position.y=Math.abs(Math.sin(performance.now()/120))*.3}else ourCrowd.g.position.y=0;
+ if(!match||match.over)return;let m=match,d=dt*speed;matchTime+=d;
+ const dir=t=>(t===0?1:-1)*(m.half===1?1:-1);
+ if(pause>0){pause-=dt*speed;if(pause<=0&&shot){shot=null;ball.position.set(0,.26,0);from.copy(ball.position);passT=0}return}
+ let e=m.ev[m.next];
+ if(!shot){m.min+=d*.5;// 90 minutes = 3 real minutes
+  if(e&&m.min>=e.min){m.next++;carrier=e.team*11+e.no-1;from.copy(ball.position);passT=0;shot={team:e.team,no:e.no,stage:0,target:new THREE.Vector3(dir(e.team)*40,.26,(Math.random()-.5)*18)};spiker(`${teamName(e.team)} gole gidiyor! ${e.no} numara!`,true,e.team===0?'shot':'danger')}
+  if(Math.floor(m.min)!==m.shown){m.shown=Math.floor(m.min);refreshScore()}
+  if(m.half===1&&m.min>=45&&!shot){m.half=2;m.min=45;pause=6;whistle(2);announce('İlk yarı sona erdi. Takımlar sahaları değiştiriyor.','half');spiker(`İlk yarı bitti. ${scoreLine()}.`,true,'half');return}
+  if(m.min>=90&&!shot){m.min=90;finish();return}}
+ passT+=d;
+ let target=shot?shot.target:players[carrier].g.position,u=Math.min(1,passT/(shot?(shot.stage?.6:1.4):passDur));
+ ball.position.lerpVectors(from,target,u);ball.position.y=.26+Math.sin(u*Math.PI)*(shot&&shot.stage?.9:1.6);
+ ball.rotation.x+=d*4;ball.rotation.z+=d*5;ballShadow.position.x=ball.position.x;ballShadow.position.z=ball.position.z;
+ if(u>=1){from.copy(ball.position);from.y=.26;passT=0;
+  if(shot){if(!shot.stage){shot.stage=1;shot.target.set(dir(shot.team)*53,.26,(Math.random()-.5)*5)}else goal(shot.team,shot.no)}
+  else{let t=carrier<11?0:1;if(Math.random()<.22)t=1-t;carrier=t*11+1+Math.floor(Math.random()*10);passDur=.8+Math.random()*.8;commentPass(players[carrier].g.position.x*dir(t))}}
+ players.forEach((p,i)=>{let s=dir(p.team),keeper=p.num===1,hx=shape[p.num-1][0]*s,hz=shape[p.num-1][1];
+  let tx=keeper?hx:hx+ball.position.x*.55+Math.sin(matchTime*.6+p.phase)*3,tz=keeper?Math.max(-3,Math.min(3,ball.position.z*.3)):hz+ball.position.z*.25+Math.cos(matchTime*.5+p.phase)*3;
+  if(!shot&&i===carrier){tx=p.g.position.x+s*4;tz=p.g.position.z}
+  tx=Math.max(-50,Math.min(50,tx));tz=Math.max(-31,Math.min(31,tz));
+  let dx=tx-p.g.position.x,dz=tz-p.g.position.z,len=Math.hypot(dx,dz),step=Math.min(len,7*d);if(len>.01){p.g.position.x+=dx/len*step;p.g.position.z+=dz/len*step}
+  p.g.rotation.y=Math.atan2(p.g.position.x-ball.position.x,p.g.position.z-ball.position.z);
+  animate(p,len>.3?matchTime*9+p.phase:null)});
+ syncPlayers();
+}
+// Torches held up in the stands, with rising smoke (two draw calls, animated on the GPU)
+var flareOn=false;
+const torchSpots=[],up=row=>1.51+row*.92+2.15,rnd=n=>Math.floor(Math.random()*n);
+for(let i=0;i<30;i++){let row=1+rnd(5);torchSpots.push([-54+i*3.72+Math.random()*1.5,up(row),-(37+row*1.45)+.25,3.4])}
+for(let s of [-1,1]){for(let i=0;i<9;i++){let row=1+rnd(4);torchSpots.push([s*(57+row*1.35-.25),up(row),-36+i*9+Math.random()*3,3.4])}
+ for(let i=0;i<5;i++){let row=1+rnd(4);torchSpots.push([s*(13+i*3+Math.random()),up(row),37+row*1.45-.25,1.9])}}
+const fireTime={value:0};
+const billboard=`vec4 w=modelMatrix*vec4(position,1.0);vec2 d=cameraPosition.xz-w.xz;vec2 n=d/max(length(d),0.001);vec3 r=vec3(n.y,0.0,-n.x);`;
+function puffs(perTorch,material){let pos=[],corner=[],cell=[],seed=[],idx=[],n=0;
+ for(let p of torchSpots)for(let k=0;k<perTorch;k++){let s=Math.random()+k;
+  for(let [cx,cy] of [[0,0],[1,0],[1,1],[0,1]]){pos.push(p[0],p[1],p[2]);corner.push((cx-.5)*p[3],(cy-.5)*p[3]);cell.push(cx,cy);seed.push(s/perTorch*6.283)}
+  idx.push(n,n+1,n+2,n,n+2,n+3);n+=4}
+ let q=new THREE.BufferGeometry();for(let [name,a,size] of [['position',pos,3],['corner',corner,2],['cell',cell,2],['seed',seed,1]])q.setAttribute(name,new THREE.Float32BufferAttribute(a,size));
+ q.setIndex(idx);let m=new THREE.Mesh(q,material);m.frustumCulled=false;scene.add(m);return m}
+const flames=puffs(1,new THREE.ShaderMaterial({uniforms:{time:fireTime},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+ vertexShader:`attribute vec2 corner;attribute vec2 cell;attribute float seed;uniform float time;varying vec2 vUv;
+void main(){vUv=cell;${billboard}float f=1.0+0.18*sin(time*13.0+seed*7.0)+0.1*sin(time*29.0+seed*19.0);
+vec3 p=w.xyz+r*corner.x*f+vec3(0.0,corner.y*f,0.0);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.0);}`,
+ fragmentShader:`varying vec2 vUv;void main(){float core=smoothstep(0.22,0.0,length((vUv-vec2(0.5,0.47))*vec2(1.5,0.9)));float glow=smoothstep(0.5,0.0,length(vUv-0.5));
+gl_FragColor=vec4(vec3(1.0,0.2,0.04)*glow*1.3+vec3(1.0,0.85,0.5)*core*1.2,1.0);}`}));
+const smoke=puffs(3,new THREE.ShaderMaterial({uniforms:{time:fireTime},transparent:true,depthWrite:false,
+ vertexShader:`attribute vec2 corner;attribute vec2 cell;attribute float seed;uniform float time;varying vec2 vUv;varying float vAge;
+void main(){vUv=cell;vAge=fract(time*0.16+seed/6.283);${billboard}
+vec3 p=w.xyz+r*(corner.x*(0.5+vAge)+sin(time+seed*5.0)*vAge)+vec3(0.0,corner.y*(0.5+vAge)+0.6+vAge*5.0,0.0);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.0);}`,
+ fragmentShader:`varying vec2 vUv;varying float vAge;void main(){float a=smoothstep(0.5,0.1,length(vUv-0.5))*(1.0-vAge)*0.2;gl_FragColor=vec4(mix(vec3(0.85,0.35,0.25),vec3(0.6),vAge),a);}`}));
+function animateFire(t){fireTime.value=t;flames.visible=smoke.visible=flareOn}
+// Camera / touch controls
+let yaw=0,pitch=-.24,moveX=0,moveY=0,started=false,look=false,lastX=0,lastY=0;
+let floor=0;try{floor=Math.min(3,Math.max(0,+localStorage.getItem('adopark_kat')||0))}catch(e){}
+const seatY=row=>1.2+floor*8+row*.92+2.7,seatPitch=()=>-Math.atan2(seatY(3),41+floor*6)*.95-.02;
+function sit(){yaw=0;camera.position.set(0,seatY(3),37+floor*6+4.35);pitch=seatPitch();document.getElementById('floor').textContent=(floor+1)+'. KAT'}
+function setFloor(n){floor=n;try{localStorage.setItem('adopark_kat',n)}catch(e){}sit()}
+function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();applyQuality()}
+addEventListener('resize',resize);
+let base=document.getElementById('stickBase'),stick=document.getElementById('stick'),drag=false;
+function setStick(e){let r=base.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),max=40,len=Math.hypot(dx,dy);if(len>max){dx=dx/len*max;dy=dy/len*max}stick.style.transform=`translate(${dx}px,${dy}px)`;moveX=dx/max;moveY=dy/max}
+base.addEventListener('pointerdown',e=>{drag=true;base.setPointerCapture(e.pointerId);setStick(e)});
+base.addEventListener('pointermove',e=>{if(drag)setStick(e)});
+function end(){drag=false;moveX=moveY=0;stick.style.transform='translate(0,0)'}
+base.addEventListener('pointerup',end);base.addEventListener('pointercancel',end);
+renderer.domElement.addEventListener('pointerdown',e=>{look=true;lastX=e.clientX;lastY=e.clientY});
+addEventListener('pointermove',e=>{if(!look||!started)return;yaw-=(e.clientX-lastX)*.0036;pitch=Math.max(-.65,Math.min(.45,pitch-(e.clientY-lastY)*.0025));lastX=e.clientX;lastY=e.clientY});
+addEventListener('pointerup',()=>look=false);
+function toast(t){let el=document.getElementById('toast');el.textContent=t;el.style.opacity=1;clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>el.style.opacity=0,1800)}
+const $=id=>document.getElementById(id);
+function showHub(){if(!$('hub'))return;if(window.speechSynthesis)speechSynthesis.cancel();$('spiker').style.display='none';started=false;match=null;moveX=moveY=0;flareOn=false;crowdLevel(0);$('hub').style.display='block';
+ let w=season.week,rank=ranking(),name=i=>TEAMS[i][0];
+ let top='';if(w<34){let p=FIX[w].find(p=>p.includes(0));top=`<div class="card"><b>${w+1}. HAFTA • ${p[0]===0?'İÇ SAHA • ADO PARK':'DEPLASMAN'}</b><h1>${name(p[0])} – ${name(p[1])}</h1><button id="go">TRİBÜNE GİR</button></div>`}
+ else{let pos=rank.indexOf(0)+1;top=`<div class="card"><h1>SEZON BİTTİ</h1><p>Şampiyon: <b>${name(rank[0])}</b><br>Antalyaspor ${pos}. sırada${pos>15?' ve küme düştü':''}.</p></div>`}
+ let res=season.last.length?`<div class="card" id="results"><b>${w}. hafta sonuçları</b><br>${season.last.map(r=>`${name(r[0])} ${r[2]}-${r[3]} ${name(r[1])}`).join('<br>')}</div>`:'';
+ let rows=rank.map((i,n)=>{let r=season.table[i];return `<tr class="${i===0?'us':''} ${n>14?'down':''}"><td>${n+1}</td><td>${name(i)}</td><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]-r[5]}</td><td><b>${r[6]}</b></td></tr>`}).join('');
+ if(w<34)top+=`<div class="card"><button class="dark" id="sim1">BU MAÇI ATLA</button><button class="dark" id="auto">${autoTimer?'OTO ATLAMAYI DURDUR':'OTO ATLA'}</button></div>`;
+ if(w<34)top+=`<div class="card"><b>Koltuğun hangi katta?</b><br>${[0,1,2,3].map(n=>`<button class="${n===floor?'':'dark'}" id="kat${n}">${n+1}. KAT</button>`).join('')}</div>`+voicePicker();
+ top+=`<div class="card"><button id="saveHub">OYUNU KAYDET</button><br><label style="font-size:12px">Kaydı yükle: <input type="file" id="load" accept=".json,application/json" style="max-width:100%"></label><div id="saveMsg" style="font-size:12px"></div></div>`;
+ top+=`<div class="card"><b>Galibiyet şarkısı</b><br><span style="font-size:12px" id="songName"></span><br><input type="file" id="song" accept="audio/*" style="max-width:100%"><br><button class="dark" id="songPlay">ÇAL</button><button class="dark" id="songStop">DURDUR</button></div>`;
+ $('hubBody').innerHTML=newspapers()+top+`<table><tr><th>#</th><th>Takım</th><th>O</th><th>G</th><th>B</th><th>M</th><th>AV</th><th>P</th></tr>${rows}</table>`+res+'<button class="dark" id="newSeason">YENİ SEZON</button>';
+ [0,1,2,3].forEach(n=>{if($('kat'+n))$('kat'+n).onclick=()=>{setFloor(n);showHub()}});
+ if($('voice')){$('voice').onchange=e=>{voiceName=e.target.value;try{localStorage.setItem('adopark_ses',voiceName)}catch(x){}};$('try').onclick=()=>speak('Goool! Gol gol gol! Antalyaspor öne geçti!',true)}
+ $('saveHub').onclick=saveGame;$('load').onchange=e=>{if(e.target.files[0])loadGame(e.target.files[0])};
+ $('songName').textContent=songName||'Şu an oyunun marşı çalıyor. Kendi şarkı dosyanı seç.';$('song').onchange=e=>{if(e.target.files[0])setSong(e.target.files[0])};$('songPlay').onclick=playSong;$('songStop').onclick=stopSong;
+ if($('sim1')){$('sim1').onclick=()=>{stopAuto();simulate();showHub();$('hub').scrollTop=0};$('auto').onclick=toggleAuto}
+ if($('go'))$('go').onclick=()=>{stopAuto();$('hub').style.display='none';started=true;sit();setupMatch();playSong()};
+ $('newSeason').onclick=()=>{stopAuto();if(confirm('Sezon sıfırlansın mı?')){season=fresh();save();showHub()}}}
+$('skip').onclick=skipMatch;
+$('save').onclick=saveGame;
+$('floor').onclick=()=>{setFloor((floor+1)%4);toast((floor+1)+'. KATA OTURDUN')};
+{const w=season.week,p=w<34&&FIX[w].find(p=>p.includes(0));$('next').textContent=p?`${w+1}. hafta: ${TEAMS[p[0]][0]} – ${TEAMS[p[1]][0]}`:'Sezon tamamlandı';if(w)$('enter').textContent='SEZONA DEVAM ET'}
+$('enter').onclick=()=>{$('intro').style.display='none';initAudio();showHub()};
+$('chant').onclick=()=>{jump=7;crowdLevel(.5,.3);chantSound();toast('HAYDİ ANTALYASPOR! ŞİMŞEKLER!')};
+$('flare').onclick=()=>{flareOn=!flareOn;toast(flareOn?'MEŞALELER YANDI!':'MEŞALELER SÖNDÜ')};
+$('reset').onclick=()=>{sit();toast('SAHA GÖRÜŞÜ')};
+$('spk').onclick=()=>{hush();spMode=[1,2,3,0][spMode];$('spk').textContent=['SPİKER: KAYIT','SPİKER: TELEFON','SPİKER: KAPALI','SPİKER: H. MUSTAN'][spMode];if(spMode===0&&!SP.some(s=>takes[s[0]]))toast('Önce fikstür ekranında spiker sesi kaydedin')};
+$('speed').onclick=()=>{speed=speed===1?3:speed===3?8:1;$('speed').textContent='HIZ x'+speed};
+$('sound').onclick=()=>{soundOn=!soundOn;$('sound').textContent=soundOn?'SES AÇIK':'SES KAPALI';if(!soundOn){stopSong();stopClip();hush();if(chantBus){chantBus.disconnect();chantBus=null;chantUntil=0}}else playSong();crowdLevel(.6)};
+$('quality').onclick=()=>{quality=(quality+1)%3;applyQuality();$('quality').textContent=['OTO','NET','4K'][quality];toast(['OTOMATİK • AKICILIK ÖNCE','NET • EKRAN ÇÖZÜNÜRLÜĞÜ','4K • AĞIR MOD'][quality])};
+$('zoom').onclick=()=>{let z=camera.fov>40;camera.fov=z?28:55;pitch=z?seatPitch()+.04:seatPitch();camera.updateProjectionMatrix();$('zoom').textContent=z?'ZOOM 2x':'ZOOM 1x'};
+const clock=new THREE.Clock(),fwd=new THREE.Vector3(),right=new THREE.Vector3();
+let frames=0,since=performance.now(),hz=60,good=0;
+function loop(){requestAnimationFrame(loop);let dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime,now=performance.now();frames++;
+ if(!started){// menus: nothing to draw, measure the screen refresh rate
+  if(now-since>600){hz=Math.max(hz,frames*1000/(now-since));frames=0;since=now}return}
+ updateMatch(dt);animateFire(t,dt);
+ fwd.set(-Math.sin(yaw),0,-Math.cos(yaw));right.set(Math.cos(yaw),0,-Math.sin(yaw));camera.position.addScaledVector(fwd,-moveY*dt*8);camera.position.addScaledVector(right,moveX*dt*8);
+ camera.position.x=Math.max(-25,Math.min(25,camera.position.x));camera.position.z=Math.max(37+floor*6,Math.min(37+floor*6+5.8,camera.position.z));
+ let row=Math.max(0,Math.round((camera.position.z-37-floor*6)/1.45));camera.position.y+=(seatY(row)-camera.position.y)*Math.min(1,dt*6);camera.rotation.y=yaw;camera.rotation.x=pitch;
+ renderer.render(scene,camera);
+ if(now-since>1000){let fps=frames*1000/(now-since),goal=hz>100?120:hz>75?90:60;frames=0;since=now;
+  $('fps').textContent=Math.round(fps)+' FPS • '+(slowGpu?'DONANIM HIZLANDIRMA KAPALI':gpu.slice(0,34));
+  if(quality===0){if(fps<goal*.85&&ratio>.75){ratio=Math.max(.75,ratio-.25);good=0;applyQuality()}else if(fps>goal*.95&&++good>3&&ratio<Math.min(devicePixelRatio,2)){ratio=Math.min(devicePixelRatio,2,ratio+.15);good=0;applyQuality()}}}}
+syncPlayers();paintPlayers();paintCrowd(ourCrowd,[0xc9002a,0xf5f3ed]);paintCrowd(homeCrowd,[0xc9002a,0xf5f3ed]);
+loop();
+}catch(e){console.error(e);document.getElementById('error').style.display='grid'}}
+</script>
+</body></html>
